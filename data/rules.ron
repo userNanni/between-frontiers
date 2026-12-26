@@ -865,6 +865,10 @@
     // Nine-Power Treaty, 1925-08-05 (`docs/treaties.pt-BR.md`, "Assinado antes de 1925"). Off:
     // they never enter.
     signed_treaties_enter: false,
+    // The payments a treaty of before 1925 already fixed for later years change on their date:
+    // the Dawes plan's, up to the standard year of 1928-29 (`docs/treaties.pt-BR.md`, "Os degraus
+    // da anuidade"). Off: the first year's payment lasts.
+    annuity_steps: false,
     // NU1, the umbrella by the war's direction (`docs/war.pt-BR.md`, "O guarda-chuva e a direção
     // da guerra"): in the war a country declares, the bomb of an ally that only defends it does
     // not count in the balance. Off: each side counts its protectors.

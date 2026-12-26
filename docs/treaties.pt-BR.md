@@ -536,7 +536,7 @@ fecha.
   sujeição). O `kind` antigo fica como rótulo histórico, e o teste exige que cada tipo tenha a
   cláusula que o define.
 - `data/scenario/1925/war_debts.ron`: reparação alemã (títulos A e B, 50 bilhões de marcos-ouro,
-  parte nominal de 82 bilhões, anuidade Dawes do primeiro ano, repartida pelas porcentagens de
+  parte nominal de 82 bilhões, anuidades Dawes, repartidas pelas porcentagens de
   Spa: França 52 %, Reino Unido 22 %, Itália 10 %, Bélgica 8 %; os 8 % dos outros aliados ficam
   fora, sem repartição na fonte) e dívida britânica aos Estados Unidos (US$ 4,6 bilhões, 1922 a
   1984, 3 % até 1932). Juro zero e 50 anos na reparação são escolha de desenho, marcada.
@@ -544,7 +544,7 @@ fecha.
   texto "sem efeito até…": toda cláusula dormente diz na tela por que dorme e o que a acorda
   (teste `every_text_exists_in_both_languages`).
 - Pendente de fonte lida (fica sem número, anotado na cláusula): tetos de exército de
-  Saint-Germain, Trianon e Neuilly; degraus da anuidade Dawes; a taxa de 3,5 % britânica a partir
+  Saint-Germain, Trianon e Neuilly; a taxa de 3,5 % britânica a partir
   de 1932; a renda anual do canal do Panamá.
 
 ### Feito no tick (etapa 2, segunda parte): o livro de dívidas
@@ -950,6 +950,35 @@ as potências respeitam a soberania e a integridade da China, e no art. VII toda
 Agora são não agressão das oito à China e consulta entre todas. A potência que atacar a China quebra
 o tratado, e ninguém é chamado. A porta aberta continua como estava, sem efeito.
 
+### Os degraus da anuidade
+
+Atrás de `annuity_steps` (desligada). O tratado que já tinha marcado pagamentos diferentes para os
+anos seguintes (`schedules` em `war_debts.ron`) muda a anuidade das suas linhas no passo mensal
+depois da data (dia 2). No cenário é só o Plano Dawes, em bilhões de marcos-ouro, com o ano do
+plano começando em 1º de setembro:
+
+| A partir de | Anuidade |
+|---|---:|
+| 1/9/1924 | 1,00 |
+| 1/9/1925 | 1,22 |
+| 1/9/1926 | 1,20 |
+| 1/9/1927 | 1,75 |
+| 1/9/1928 | 2,50 |
+
+Cada credor recebe a sua parte (Spa). A linha cuja anuidade um acordo mudou saiu do calendário e
+não anda mais; uma moratória que deixa a anuidade como estava não a tira.
+
+O que fica de fora:
+
+- a variação de até 250 milhões no terceiro e no quarto ano e o suplemento do quinto pelo índice de
+  prosperidade;
+- quem paga: no plano, parte vem das ferrovias, da indústria e, no primeiro ano, do empréstimo
+  externo; no jogo, tudo sai do Tesouro;
+- as anuidades incluem os exércitos de ocupação e as comissões de controle. O jogo não os separa;
+- com juro zero, a anuidade cheia quita os 50 bilhões bem antes dos 50 anos do prazo;
+- a conta do credor na mesa (`revision_value`) ainda lê só a anuidade do momento, sem os degraus que
+  faltam: até setembro de 1928, uma revisão lhe parece melhor do que é.
+
 ### A fazer: a paz entre coalizões na mesa
 
 A paz da guerra terrestre (#206) já sai pela mesa (`a_peace_signed_at_the_table_ends_the_war`).
@@ -1273,7 +1302,7 @@ Cada uma com recomendação, teste e custo de manter.
    + 5 % genéricos: a reparação alemã pelo calendário Dawes (principal: os títulos A e B de 1921;
    50 bilhões de marcos-ouro; os 82 bilhões
    dos títulos C entram como parte nominal), com o calendário Dawes (1 bilhão de marcos no ano de 1924–25,
-   subindo a 2,5 bilhões no quinto ano; os degraus intermediários a conferir), as dívidas interaliadas já acertadas em 1925 (Reino Unido aos
+   subindo a 2,5 bilhões no quinto ano), as dívidas interaliadas já acertadas em 1925 (Reino Unido aos
    Estados Unidos, 1923) e as não acertadas como dívida sem calendário até um acordo. Muda o placar
    da Alemanha, do Reino Unido e da França; pela regra do dono, a dependência fica anotada e não
    vira meta. Alternativa: começar sem elas e criar só por acordo jogado. Teste: livro de 1925 soma
@@ -1300,7 +1329,8 @@ confirmou no texto e que não entra em `data/` antes de conferido.
 - **Plano Dawes** (1924-08-16, em vigor 1924-09-01): anuidade de 1 bilhão subindo a 2,5 bilhões no
   quinto ano, sem total; garantias em alfândega, álcool, tabaco, açúcar, ferrovias e hipoteca
   industrial; empréstimo externo de 800 milhões; Comitê de Transferência; saída do Ruhr até
-  1925-08-25. WP "Dawes Plan". Degraus intermediários **[conferir]**.
+  1925-08-25. WP "Dawes Plan". Degraus: relatório do Primeiro Comitê de Peritos, seção X, em
+  *Federal Reserve Bulletin*, maio de 1924, p. 365 (repetidos na p. 354).
 - **Plano Young** (assinado 1930-01-20, em vigor 1930-05-17, retroativo a 1929-09-01): 36 bilhões
   de Reichsmarks até 1988; parte incondicional em divisas (cerca de 600 milhões por ano) e parte
   adiável; BIS no lugar da Comissão; empréstimo Young de 1,47 bilhão a 5,5 %; Renânia evacuada até

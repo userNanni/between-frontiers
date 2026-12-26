@@ -24,6 +24,7 @@ fn setup() -> TreatySetup {
         government: Vec::new(),
         clauses: None,
         entering: Vec::new(),
+        steps: Vec::new(),
     }
 }
 
