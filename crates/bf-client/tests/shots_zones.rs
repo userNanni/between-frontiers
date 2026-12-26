@@ -45,6 +45,10 @@ fn look(h: &mut App<'_>, at: egui::Pos2, zoom: f32) {
 }
 
 fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
+    game_in(user, "pt-BR", size)
+}
+
+fn game_in(user: &std::path::Path, locale: &str, size: egui::Vec2) -> App<'static> {
     let s = session(
         "BEL",
         Date::new(year(), 2, 8),
@@ -53,7 +57,7 @@ fn game(user: &std::path::Path, size: egui::Vec2) -> App<'static> {
             .switches,
     );
     let save = write_campaign(user, &s, "Zonas", "BEL");
-    let mut h = harness(user.to_owned(), "pt-BR", size);
+    let mut h = harness(user.to_owned(), locale, size);
     open(&mut h, save);
     settle(&mut h);
     h
@@ -133,6 +137,25 @@ fn zones() {
                 shot(&mut h, THEME, &format!("{name}-{zoom}-{tag}-{year}"));
             }
         }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The map modes kept open over a zone: the legend says what the glow is.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn legend() {
+    let user = user("legend");
+    for (locale, size, tag) in [
+        ("pt-BR", egui::vec2(1280.0, 720.0), "pt-1280"),
+        ("pt-BR", egui::vec2(1920.0, 1080.0), "pt-1920"),
+        ("en", egui::vec2(1280.0, 720.0), "en-1280"),
+    ] {
+        let mut h = game_in(&user, locale, size);
+        h.state_mut().shared.hud.layout.map_modes_open = true;
+        look(&mut h, texel(2.0, 51.0), 3.0);
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("514-legend-{tag}"));
     }
     let _ = std::fs::remove_dir_all(&user);
 }
