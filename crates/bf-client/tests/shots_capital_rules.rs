@@ -27,8 +27,7 @@ fn capital_rules_lines() {
     let world = s.sim.world_mut();
     let arg = {
         let mut all = world.countries.iter();
-        all.position(|(_, c)| c.tag.to_string() == "ARG")
-            .expect("ARG")
+        all.position(|(_, c)| c.tag == "ARG").expect("ARG")
     };
     world
         .foreign
