@@ -139,6 +139,13 @@ fn shots_of(
             .expect("the budget ceiling")
             .scroll_to_me();
         settle(&mut h);
+        let cost = if locale == "en" {
+            "Cost of today's army"
+        } else {
+            "Custo do exército de hoje"
+        };
+        let cost = h.query_all(egui_kittest::kittest::by().label_contains(cost));
+        assert_eq!(cost.count(), 1, "{case}{name}");
         let label = if locale == "en" {
             "Short in the depot: "
         } else {
