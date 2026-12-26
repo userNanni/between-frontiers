@@ -270,3 +270,9 @@ outliner-character-group = Grupo: { $name }
 # A munição da frente racionada (MU1).
 outliner-ammo = Munição racionada
 outliner-ammo-line = A frente recebe { $share } do que pede.
+
+# A queda da maior bolsa do mundo (ET4).
+outliner-crowd = Multidão diante de um prédio
+outliner-crowd-line = O homem no alto era um operário.
+outliner-crowd-tip = Uma multidão se juntou diante de um prédio do centro financeiro ao ver um homem no alto. Era um operário trabalhando.
+outliner-crowd-cause = { $country }: as ações caíram { $fall } ou mais desde o pico. Clique para ver em Moeda e dívida.
