@@ -155,6 +155,9 @@ pub struct ForcesView {
     /// OB1 B (`call_up_by_kit`): the reservists the depot equips as infantry (`None` when the
     /// infantry needs no equipment) and the reserve; `None` off.
     pub kit: Option<(Option<u64>, u64)>,
+    /// OB1 B: the goods of the equipment short of the reserve, with the reservists each reaches,
+    /// the shortest first.
+    pub kit_short: Vec<(u16, u64)>,
     /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
     /// ceiling and the ammunition last; `None` off.
     pub depot_cap: Option<Vec<DepotRow>>,
@@ -1228,6 +1231,7 @@ pub fn read(
         budget: budget_line(world, military, peace, politics, ci, date),
         kit: bf_sim::war::kit_reading(world, military, peace, ci)
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
+        kit_short: bf_sim::war::system::kit_short(world, military, peace, ci),
         depot_cap: depot_rows(world, military, peace, ci, &m.price),
         pay,
         room,
@@ -1762,6 +1766,7 @@ mod tests {
             refill: false,
             budget: None,
             kit: None,
+            kit_short: Vec::new(),
             depot_cap: None,
             came_from: None,
             pay: None,

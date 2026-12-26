@@ -40,7 +40,13 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     super::defence_folder::show(ui, cx);
     bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
-    *cx.open_routes |= summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
+    *cx.open_routes |= summary(
+        ui,
+        i18n,
+        cx.catalogue,
+        f,
+        cx.view.map_or(0.0, |v| v.gdp_last_year),
+    );
     levels(ui, cx, f);
     if let Some(sv) = &f.service {
         reserve(ui, i18n, sv);
@@ -723,7 +729,13 @@ fn reading(i18n: &I18n, f: &ForcesView) -> String {
 }
 
 /// The figures of the forces. True when the link to the fronts is pressed.
-fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
+fn summary(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cat: &bf_sim::econ::Catalogue,
+    f: &ForcesView,
+    gdp: f64,
+) -> bool {
     bf_ui_kit::heading(ui, &i18n.tr("forces-summary"));
     let n = |x: i64| i18n.int(x);
     let lines = [
@@ -779,6 +791,16 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
     bf_ui_kit::small(ui, &state);
     if let Some((equipped, reserve)) = f.kit {
         kit(ui, i18n, equipped, reserve);
+        if !f.kit_short.is_empty() {
+            let good = |&(g, men): &(u16, u64)| {
+                let men = i18n.int(i64::try_from(men).unwrap_or(i64::MAX));
+                let good = arg(good_name(i18n, cat, g));
+                i18n.tr_args("forces-kit-good", &[("good", good), ("men", arg(men))])
+            };
+            let goods: Vec<String> = f.kit_short.iter().map(good).collect();
+            let goods = [("goods", arg(goods.join(" · ")))];
+            bf_ui_kit::small(ui, &i18n.tr_args("forces-kit-goods", &goods));
+        }
     }
     if let Some(b) = f.by_class.as_ref().filter(|_| !f.mobilized) {
         by_class(ui, i18n, b);
