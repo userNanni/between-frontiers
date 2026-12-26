@@ -255,6 +255,25 @@ impl TreeCamera {
     }
 }
 
+/// The least height left to the sheet for it to go under the country's figures: its header takes
+/// some 260 of it, and the tree needs the rest.
+const MIN_SHEET: f32 = 520.0;
+
+/// The sheet: under the country's figures, as the other windows, or over their last rows, right
+/// under the clock, on a screen too short for that.
+fn panel(screen: Rect) -> Rect {
+    let under = super::top_bar::LEFT_BOTTOM;
+    let top = if screen.height() - under - space::XL >= MIN_SHEET {
+        under
+    } else {
+        72.0
+    };
+    Rect::from_min_max(
+        screen.min + Vec2::new(space::XL, top),
+        screen.max - Vec2::splat(space::XL),
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn show(
     ui: &mut Ui,
@@ -272,10 +291,7 @@ pub fn show(
         .take()
         .unwrap_or_else(|| TreeLayout::new(tree));
     ui.painter().rect_filled(screen, 0, color::SCRIM_WINDOW);
-    let panel = Rect::from_min_max(
-        screen.min + Vec2::new(space::XL, 72.0),
-        screen.max - Vec2::splat(space::XL),
-    );
+    let panel = panel(screen);
     keys::cover(ui, panel);
     super::sheet(ui, panel, "research-panel");
     let block = ui.interact(

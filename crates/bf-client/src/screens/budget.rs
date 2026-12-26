@@ -211,6 +211,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             c.spacing_mut().item_spacing = egui::vec2(space::SM, space::XS);
         }
         accounts(&mut cols[0], cx.i18n, v);
+        other_pages(&mut cols[0], cx, v);
         controls(&mut cols[1], cx, v);
     });
 }
@@ -507,14 +508,23 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         bf_ui_kit::gap(ui, space::MD);
     }
 
-    super::folders_overview::show(ui, cx, v);
-    // What moves money from other tabs: where it stands, and the way there.
+    campaign(ui, cx, v);
+}
+
+/// Under the accounts, for the levers' column is the longer: who decides in each folder, and what
+/// moves money from other tabs, where it stands and the way there. The works go in one of the two.
+fn other_pages(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
+    let i18n = cx.i18n;
+    bf_ui_kit::gap(ui, space::MD);
+    let works_listed = super::folders_overview::show(ui, cx, v);
     bf_ui_kit::caption(ui, &i18n.tr("gov-elsewhere"));
-    let public = v.works.iter().filter(|w| w.public).count();
-    let queue = i18n.tr_args("gov-elsewhere-works", &[("n", Arg::Num(public as f64))]);
-    let open = i18n.tr("gov-elsewhere-works-open");
-    if elsewhere(ui, &queue, &open, 'I', "gov.link.works") {
-        *cx.goto = Some(super::government::Tab::Works);
+    if !works_listed {
+        let public = v.works.iter().filter(|w| w.public).count();
+        let queue = i18n.tr_args("gov-elsewhere-works", &[("n", Arg::Num(public as f64))]);
+        let open = i18n.tr("gov-elsewhere-works-open");
+        if elsewhere(ui, &queue, &open, 'I', "gov.link.works") {
+            *cx.goto = Some(super::government::Tab::Works);
+        }
     }
     let law = cx.drafts.migration.unwrap_or(v.laws.migration);
     let line = i18n.tr_args(
@@ -526,7 +536,6 @@ fn controls(ui: &mut Ui, cx: &mut TabContext<'_>, v: &GovernmentView) {
         super::laws::open_group(ui.ctx(), cx, super::migration_law::GROUP);
         *cx.goto = Some(super::government::Tab::Laws);
     }
-    campaign(ui, cx, v);
 }
 
 /// A line about what is set on another tab, and the link that goes there; true when pressed.

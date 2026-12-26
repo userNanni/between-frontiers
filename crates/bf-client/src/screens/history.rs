@@ -667,7 +667,7 @@ pub fn on_country(ui: &mut Ui, i18n: &I18n, h: &HistoryView, tag: &str) -> bool 
     b.clicked() || keys::single(ui, "country.history", 'H', b.rect)
 }
 
-/// In the draft of a demand on `target`, beside the casus belli: the popular pressure for war
+/// In the draft of a demand on `target`, under its name: the popular pressure for war
 /// between it and the player, with where it comes from.
 pub(super) fn on_demand(ui: &mut Ui, i18n: &I18n, h: &HistoryView, target: &str) {
     for p in h.war_push.iter().filter(|p| p.share > 0.0) {

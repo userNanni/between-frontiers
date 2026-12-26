@@ -490,6 +490,10 @@ pub fn show_demand(
             ],
         ),
     );
+    // Before the clauses: it holds whatever is asked, and the list of states can be long.
+    if let Some(h) = history {
+        super::history::on_demand(ui, i18n, h, target);
+    }
     let gdp = weighed
         .filter(|w| w.target == target)
         .map_or(0.0, |w| w.target_gdp);
@@ -604,9 +608,6 @@ pub fn show_demand(
             ),
         );
         casus_belli(ui, i18n, world, w);
-        if let Some(h) = history {
-            super::history::on_demand(ui, i18n, h, target);
-        }
         if !empty {
             weighing(ui, i18n, &w.line);
         }

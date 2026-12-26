@@ -138,6 +138,20 @@ fn the_budget_lists_the_folders_and_opens_each_page() {
                 failures.push(format!("{locale}: {f} is not listed as deciding"));
             }
         }
+        // Beside the levers, under the accounts, with one way to the works.
+        let half = 800.0;
+        for n in nodes(&h) {
+            if folders
+                .iter()
+                .any(|f| n.label.starts_with(&format!("{f}: ")))
+                && n.rect.left() > half
+            {
+                failures.push(format!("{locale}: \"{}\" in the levers' column", n.label));
+            }
+        }
+        if shows(&h, "Abrir Obras") || shows(&h, "Open Works") {
+            failures.push(format!("{locale}: a second link to the works"));
+        }
         fits(
             &mut h,
             &format!("{locale} folders delegated"),
@@ -155,6 +169,19 @@ fn the_budget_lists_the_folders_and_opens_each_page() {
         click(&mut h, &format!("{open_word}: {research}"));
         if !shows(&h, focus) || shows(&h, &format!("{open_word}: {works}")) {
             failures.push(format!("{locale}: the research did not open in its place"));
+        }
+        // Its sheet leaves the country's figures in sight, on a screen with room for both.
+        for (w, hh) in [(1280.0, 720.0), (1600.0, 900.0)] {
+            h.set_size(egui::vec2(w, hh));
+            h.run_steps(4);
+            let all = nodes(&h);
+            let rect = |name: &str| all.iter().find(|n| n.label == name).map(|n| n.rect);
+            match (rect("research-panel"), rect("country-figures")) {
+                (Some(sheet), Some(figures)) if sheet.top() >= figures.bottom() => {}
+                (sheet, figures) => failures.push(format!(
+                    "{locale} {w}×{hh}: the research at {sheet:?} over the figures at {figures:?}"
+                )),
+            }
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&dir);
