@@ -70,5 +70,8 @@
         // Hunger is a shortage of food, fuel, clothing and housing only (FO1, docs/population.pt-BR.md,
         // "Fome é falta da camada 1").
         "basics_by_own_goods",
+        // Households spend all they do not save (QD1, docs/economy.pt-BR.md, "A manutenção como
+        // reposição"); the general upkeep stays, so `upkeep_replaces_wear` is out.
+        "households_spend_spare",
     ],
 )
