@@ -76,6 +76,8 @@ struct City {
     sea: bool,
     /// Up a river that ships of the sea come up.
     river: bool,
+    /// Its place and, up a river, the points of the river from there on.
+    down: Vec<Pos2>,
     landmarks: Vec<Landmark>,
 }
 
@@ -126,6 +128,9 @@ pub struct Rivers {
 }
 
 const CELL: f32 = 4.0;
+/// How far a city's river is followed to the sea, and how near the city it must come, in texels.
+const DOWN: f32 = 150.0;
+const BANK: f32 = 3.0;
 /// Beyond this a river is not near.
 const REACH: f32 = 0.6;
 
@@ -161,6 +166,61 @@ impl Rivers {
             cells,
             courses: courses.collect(),
         }
+    }
+
+    /// The points of the courses that lead away from a place, the nearest along the water first:
+    /// upstream as well as down, for the courses do not say which way they run. Starts with the
+    /// place itself.
+    pub(super) fn along(&self, at: [f32; 2]) -> Vec<Pos2> {
+        let at = Pos2::from(at);
+        let key = |p: &[f32; 2]| (p[0].to_bits(), p[1].to_bits());
+        let near = Rect::from_center_size(at, egui::Vec2::splat(2.0 * DOWN));
+        let mut index = HashMap::new();
+        let mut points: Vec<Pos2> = Vec::new();
+        let mut next: Vec<Vec<usize>> = Vec::new();
+        for (_, c) in self.courses.iter().filter(|(r, _)| r.intersects(near)) {
+            let mut last: Option<usize> = None;
+            for p in &c.points {
+                let i = *index.entry(key(p)).or_insert_with(|| {
+                    points.push(Pos2::from(*p));
+                    next.push(Vec::new());
+                    points.len() - 1
+                });
+                if let Some(l) = last {
+                    next[l].push(i);
+                    next[i].push(l);
+                }
+                last = Some(i);
+            }
+        }
+        let mut out = vec![at];
+        let from = |i: &usize| at.distance(points[*i]);
+        let Some(start) = (0..points.len())
+            .min_by(|a, b| from(a).total_cmp(&from(b)))
+            .filter(|i| from(i) <= BANK)
+        else {
+            return out;
+        };
+        let mut far = vec![f32::MAX; points.len()];
+        far[start] = 0.0;
+        let mut open = vec![start];
+        while let Some(k) = (0..open.len()).min_by(|a, b| far[open[*a]].total_cmp(&far[open[*b]])) {
+            let i = open.swap_remove(k);
+            if far[i] > DOWN {
+                break;
+            }
+            out.push(points[i]);
+            for &j in &next[i] {
+                let d = far[i] + points[i].distance(points[j]);
+                if d < far[j] {
+                    if far[j] == f32::MAX {
+                        open.push(j);
+                    }
+                    far[j] = d;
+                }
+            }
+        }
+        out
     }
 
     /// The courses within `reach` of a point, cut where they leave it.
@@ -297,6 +357,10 @@ impl Cities {
                     share: def.share,
                     sea: def.sea,
                     river: def.river,
+                    down: match def.river {
+                        true => rivers.along([x, y]),
+                        false => vec![Pos2::new(x, y)],
+                    },
                     landmarks: Vec::new(),
                 })
             })
@@ -392,6 +456,7 @@ impl Cities {
             share: 0.0,
             sea: false,
             river: false,
+            down: vec![Pos2::new(x, y)],
             landmarks: vec![landmark],
         });
     }
@@ -470,6 +535,13 @@ impl Cities {
     pub fn people(&self, state: usize, world: &World) -> Option<f64> {
         let f = world.live_states.as_deref()?.states.get(state)?;
         Some(f.population as f64 * f.urban * self.city_of(state)?.share)
+    }
+
+    /// The people of the city of a state now and its way to the sea, when ships of the sea come to
+    /// it: where it stands and, up a river, the points of the river from there on.
+    pub fn port(&self, state: usize, world: &World) -> Option<(f64, &[Pos2])> {
+        let c = self.city_of(state).filter(|c| c.sea || c.river)?;
+        Some((self.people(state, world)?, &c.down))
     }
 
     pub fn is_empty(&self) -> bool {

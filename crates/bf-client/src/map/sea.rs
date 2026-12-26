@@ -94,6 +94,11 @@ impl SeaLayer {
         layer
     }
 
+    /// The zone of every texel, row by row, 0 for land.
+    pub fn ids(&self) -> &[u8] {
+        &self.ids
+    }
+
     /// The zone under a texel, 0 for land.
     pub fn zone_at(&self, texel: Pos2) -> u8 {
         let (x, y) = (texel.x.floor() as i64, texel.y.floor() as i64);
