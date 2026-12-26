@@ -214,6 +214,13 @@ pub fn queue(world: &mut GameWorld, s: &Settlement, year: i32) -> Option<u32> {
             world.econ.markets[a].treasury -= *amount;
             world.econ.markets[b].treasury += *amount;
             world.payments.transfer(a, b, year, *amount);
+            world.records.transfer(
+                a as u16,
+                b as u16,
+                year,
+                crate::records::TransferKind::Settlement,
+                *amount,
+            );
         }
     }
     for (creditor, key, terms, debtors) in &s.revisions {
@@ -229,6 +236,16 @@ pub fn queue(world: &mut GameWorld, s: &Settlement, year: i32) -> Option<u32> {
                 && d.treaty == *key
                 && owing.contains(&usize::from(d.debtor))
         }) {
+            world.records.revisions.push(crate::records::Revision {
+                debt: d.id,
+                year,
+                principal: d.principal,
+                rate: d.rate,
+                annuity: d.annuity,
+                years_left: d.years_left,
+                // Only a fall counts, as below.
+                forgiven: (d.principal - terms.principal.max(Fixed::ZERO)).max(Fixed::ZERO),
+            });
             d.rate = terms.rate;
             d.annuity = terms.annuity;
             d.years_left = terms.years;

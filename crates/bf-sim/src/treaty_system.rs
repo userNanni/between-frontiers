@@ -154,6 +154,13 @@ pub fn apply_month(world: &mut GameWorld, m: Month, date: laplace_schelling::Dat
         world
             .payments
             .transfer(usize::from(from), usize::from(to), date.year, amount);
+        world.records.transfer(
+            from,
+            to,
+            date.year,
+            crate::records::TransferKind::Tribute,
+            amount,
+        );
     }
     for (agreement, clause, by, value) in m.unpaid {
         world.treaties.record_breach(

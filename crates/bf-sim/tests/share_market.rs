@@ -91,7 +91,9 @@ fn the_mood_only_under_its_switch() {
     other.mood.markets[0].now.mood += 1;
     assert_ne!(hash(&other), hash(&on));
     // A version 88 save lacks the field; the mood starts again.
-    let w = run("confidence,share_market", Date::new(1925, 3, 2));
+    let mut w = run("confidence,share_market", Date::new(1925, 3, 2));
+    // What is kept only to be shown (110) is not empty with the confidence on.
+    w.records = Default::default();
     let mut b = encode_world(&w, None).unwrap();
     // The empty pace of the tractor (100), monuments (99), land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91), remainders (90) and mood (89).
     assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 12]);

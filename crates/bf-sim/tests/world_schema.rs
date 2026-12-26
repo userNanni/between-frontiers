@@ -63,6 +63,9 @@ fn schema() -> String {
         bf_sim::delegation::Lever,
         bf_sim::delegation::Motive,
         bf_sim::delegation::RareAct,
+        bf_sim::records::WarEnd,
+        bf_sim::records::TransferKind,
+        bf_sim::econ::confidence::ContagionSource,
     );
     let registry = tracer
         .registry()

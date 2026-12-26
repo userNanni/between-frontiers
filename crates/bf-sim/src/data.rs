@@ -2242,6 +2242,7 @@ impl GameData {
             agenda_tension: self.agenda_tension_setup(&switches).map(Arc::new),
             // GF1: the rivalry of the great powers, read by the relations' measures.
             rivalry: self.rivalry_setup(&switches).map(Arc::new),
+            recorded_agendas: self.agendas_on(&switches),
             characters: self.characters.clone().filter(|_| switches.characters),
             // DT1: who neighbours whom, for the central banks.
             bank_borders: switches

@@ -158,6 +158,17 @@ fn the_collapse_brings_the_government_down_and_ends_the_war() {
         None,
         "out of the war, out of the support"
     );
+    // The record of the war stays, with the land held across the front at the end.
+    let [past] = &w.records.wars[..] else {
+        panic!("one war ended: {:?}", w.records.wars);
+    };
+    assert!(past.side_a.contains(&hun) || past.side_b.contains(&hun));
+    assert!(past.since < past.until && past.until <= Date::new(1925, 6, 1));
+    assert_eq!(past.end, bf_sim::records::WarEnd::Withdrawn);
+    assert_eq!(past.agreement, None);
+    for &(r, by) in &past.held {
+        assert_ne!(w.econ.regions[r as usize].market, by);
+    }
     let _ = Fall::Cabinet;
 }
 

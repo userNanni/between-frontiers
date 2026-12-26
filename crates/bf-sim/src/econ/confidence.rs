@@ -578,7 +578,7 @@ pub fn links(econ: &Economy, capital: &super::capital::CapitalState) -> Links {
 }
 
 /// Whose panic pulls a market's investors ([`contagion_from`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ContagionSource {
     /// A market it owes to.
     Creditor(usize),
@@ -736,6 +736,7 @@ impl System<GameWorld> for ConfidenceMonth {
         Vec<MarketConfidence>,
         SharesState,
         Vec<(MarketMood, MoodPoint)>,
+        Vec<Vec<(ContagionSource, i64)>>,
     );
 
     fn name(&self) -> &'static str {
@@ -780,20 +781,37 @@ impl System<GameWorld> for ConfidenceMonth {
         let (shares, moods) = self.shares.as_ref().map_or_else(Default::default, |rule| {
             self.shares(rule, world, prev, &mut inputs, year)
         });
-        let markets = step_with(
-            &self.rule,
-            prev,
-            &inputs,
-            &links(&world.econ, &world.capital),
-            year,
-            self.opts,
-        );
-        (markets, shares, moods)
+        let links = links(&world.econ, &world.capital);
+        let markets = step_with(&self.rule, prev, &inputs, &links, year, self.opts);
+        // Who the month's contagion came from, for the records.
+        let gdp: Vec<Fixed> = inputs.iter().map(|x| x.gdp).collect();
+        let from = (0..markets.len())
+            .map(|i| {
+                let mut from = contagion_from(&self.rule, prev, &gdp, &links, i, self.opts.pull);
+                from.sort_by_key(|x| x.1);
+                from.truncate(crate::records::SOURCES);
+                from
+            })
+            .collect();
+        (markets, shares, moods, from)
     }
 
     fn apply(&self, ctx: &TickCtx, changes: Self::Changes, world: &mut GameWorld) {
         let moods;
-        (world.confidence.markets, world.shares, moods) = changes;
+        (
+            world.confidence.markets,
+            world.shares,
+            moods,
+            world.records.contagion,
+        ) = changes;
+        let small = |v: i32| v.clamp(i16::MIN.into(), i16::MAX.into()) as i16;
+        let levels = world
+            .confidence
+            .markets
+            .iter()
+            .map(|c| [c.investor, c.bank, c.household].map(small))
+            .collect();
+        world.records.level(ctx.date.year, ctx.date.month, levels);
         world.mood.record(ctx.date.year, ctx.date.month, moods);
         world.confidence.sync(&mut world.econ.markets);
     }

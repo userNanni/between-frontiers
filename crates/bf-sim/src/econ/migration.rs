@@ -147,6 +147,9 @@ pub struct Moves {
     pub to_town: i64,
     pub leaving: i64,
     pub arriving: i64,
+    /// Of `arriving`, those who come only because of the empty places (`vacancy` of [`plan`]):
+    /// a record, no rule reads it.
+    pub by_vacancy: i64,
     /// Town pays no better than the country, or the city is overcrowded.
     pub push_back: bool,
     /// People beyond the crowding limit.
@@ -255,6 +258,14 @@ pub fn plan(
                     .to_int_floor();
                     let n = want.min(rooms[di]).min(idle[ri]);
                     if n > 0 {
+                        if vacancy.is_some() {
+                            let anyway = (Fixed::from_int(idle[ri])
+                                * distant
+                                * pull(pays[di].0, pays[ri].1))
+                            .mul_ratio(DISTANT_RATE, 10_000 * DESTINATIONS as i64)
+                            .to_int_floor();
+                            moves[di].by_vacancy += n - anyway.clamp(0, n);
+                        }
                         moves[ri].leaving += n;
                         moves[di].arriving += n;
                         moves[ri].bound.push((di as u32, n, prof::LABORER));

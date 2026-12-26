@@ -14,6 +14,7 @@ use super::state::{CountryWar, Formation, PeaceRules, PeaceSize, WAR, men};
 use crate::game::GameWorld;
 use crate::politics::Politics;
 use crate::politics::Scope;
+use crate::records::{EndedWar, TransferKind, WarEnd};
 
 pub struct Forces {
     pub cat: Arc<crate::econ::Catalogue>,
@@ -2249,6 +2250,13 @@ impl System<GameWorld> for Forces {
                 let (o, b) = (*owner as usize, *by as usize);
                 if o.max(b) < world.econ.markets.len() {
                     world.payments.transfer(o, b, ctx.date.year, *amount);
+                    world.records.transfer(
+                        *owner,
+                        *by,
+                        ctx.date.year,
+                        TransferKind::Occupation,
+                        *amount,
+                    );
                 }
             }
             for (r, levels) in &week.devastation.levels {
@@ -2321,6 +2329,7 @@ impl System<GameWorld> for Forces {
             for (from, to, p) in asks {
                 world.treaties.table.propose(&from, &to, p, ctx.date);
             }
+            record_ended(world, &week.ended, &week.support, ctx.date);
             world.war.fighting = week.fighting;
             // A peace signed at the table ends its war: the sides go home from mobilization.
             let ended = &week.ended;
@@ -2416,6 +2425,62 @@ impl System<GameWorld> for Forces {
             }
         }
     }
+}
+
+/// Records the wars that end this week, with the land each side still held from the other: before
+/// the week's fighting replaces it.
+fn record_ended(
+    world: &mut GameWorld,
+    ended: &[u32],
+    support: &super::support::SupportOut,
+    date: laplace_schelling::Date,
+) {
+    let mut out = Vec::new();
+    for w in &world.war.conflicts.wars {
+        if !ended.contains(&w.id) {
+            continue;
+        }
+        let end = if support.withdrawn.contains(&w.id) {
+            WarEnd::Withdrawn
+        } else if support.surrendered.contains(&w.id) {
+            WarEnd::Surrendered
+        } else {
+            WarEnd::Peace
+        };
+        let across = |owner: u16, by: u16| {
+            (w.side_a.contains(&owner) && w.side_b.contains(&by))
+                || (w.side_b.contains(&owner) && w.side_a.contains(&by))
+        };
+        let held = world
+            .war
+            .fighting
+            .control
+            .iter()
+            .filter(|&&(r, by)| {
+                let region = world.econ.regions.get(r as usize);
+                region.is_some_and(|x| across(x.market, by))
+            })
+            .copied()
+            .collect();
+        let (y, m, d) = w.since;
+        out.push(EndedWar {
+            id: w.id,
+            side_a: w.side_a.clone(),
+            side_b: w.side_b.clone(),
+            demand: w.demand.clone(),
+            since: laplace_schelling::Date::new(y, m, d),
+            until: date,
+            end,
+            agreement: (end == WarEnd::Peace)
+                .then(|| {
+                    let signed = |own| super::fight::signed_peace(world, w, date, own);
+                    signed(true).or_else(|| signed(false))
+                })
+                .flatten(),
+            held,
+        });
+    }
+    world.records.wars.extend(out);
 }
 
 /// A week of the nuclear rung: the tests asked for go through for a country holding a warhead
