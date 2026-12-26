@@ -654,10 +654,12 @@ impl Known {
 
 /// Answers what is asked until nobody asks or listens: only the last of what is waiting, for the
 /// rest is out of date. What cannot be drawn leaves no lines, says so and does not end the thread.
+/// `after` runs once each answer is there to be taken.
 fn work(
     asked: &Receiver<(u64, Asked)>,
     done: &Sender<(u64, Drawn)>,
     mut draw: impl FnMut(&Asked) -> Drawn,
+    mut after: impl FnMut(),
 ) {
     while let Ok(first) = asked.recv() {
         let (number, asked) = asked.try_iter().last().unwrap_or(first);
@@ -669,6 +671,7 @@ fn work(
         if done.send((number, drawn)).is_err() {
             break;
         }
+        after();
     }
 }
 
@@ -719,11 +722,8 @@ impl TradeRoutes {
             .name("sea-routes".into())
             .spawn(move || {
                 let mut known = Known::default();
-                work(&asked, &done, |asked| {
-                    let drawn = known.draw(&layer, &meta, asked);
-                    ctx.request_repaint();
-                    drawn
-                });
+                let draw = |asked: &Asked| known.draw(&layer, &meta, asked);
+                work(&asked, &done, draw, || ctx.request_repaint());
             });
         if let Err(e) = looked {
             eprintln!("between-frontiers: sea routes: {e}");
@@ -1195,7 +1195,8 @@ mod tests {
         }
         let mut again = Some(ask);
         let mut seen = Vec::new();
-        work(&questions, &done, |a| {
+        let mut got = Vec::new();
+        let draw = |a: &Asked| {
             seen.push(a.wanted.len());
             if let Some(ask) = again.take() {
                 ask.send((4, asked(4))).unwrap();
@@ -1208,13 +1209,12 @@ mod tests {
                 },
                 far: Net::default(),
             }
-        });
+        };
+        // Each answer is there by the time the map is told to look.
+        let after = || got.extend(answers.try_recv().map(|(n, d)| (n, d.near.runs.len())));
+        work(&questions, &done, draw, after);
         assert_eq!(seen, [3, 4]);
-        let answers: Vec<(u64, usize)> = answers
-            .try_iter()
-            .map(|(n, d)| (n, d.near.runs.len()))
-            .collect();
-        assert_eq!(answers, [(3, 0), (4, 1)]);
+        assert_eq!(got, [(3, 0), (4, 1)]);
     }
 
     #[test]
