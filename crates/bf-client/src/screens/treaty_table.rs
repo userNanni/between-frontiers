@@ -1599,9 +1599,7 @@ fn land_card(
             w.states.iter().position(|s| s.def.key == *first)
         });
         if let Some(at) = at {
-            let b = Button::ghost(&i18n.tr("table-land-map"))
-                .size(ButtonSize::Small)
-                .show(ui);
+            let b = bf_ui_kit::link(ui, &i18n.tr("table-land-map"));
             if b.clicked() || keys::single(ui, "treaty.land.map", 'M', b.rect) {
                 out.goto_state = Some(at);
             }

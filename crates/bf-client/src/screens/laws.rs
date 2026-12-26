@@ -40,6 +40,13 @@ fn picked_id(tag: &str) -> egui::Id {
     egui::Id::unique(("laws-tab", tag))
 }
 
+/// Whether the country's laws have the group `key`.
+pub fn has_group(cx: &TabContext<'_>, key: &str) -> bool {
+    Catalogue::shared()
+        .and_then(|c| c.country(cx.tag, cx.snap.laws.as_deref()))
+        .is_some_and(|view| (0..view.group_count()).any(|g| view.group_key(g) == key))
+}
+
 /// Picks the law group `key` for the next time the tab shows.
 pub fn open_group(ctx: &egui::Context, cx: &TabContext<'_>, key: &str) {
     let Some(view) = Catalogue::shared().and_then(|c| c.country(cx.tag, cx.snap.laws.as_deref()))

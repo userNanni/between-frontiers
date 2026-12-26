@@ -1648,7 +1648,7 @@ fn entry_detail(
             crate::journal::Screen::Research => "journal-open-research",
             crate::journal::Screen::Forces => "journal-open-forces",
         };
-        let open = Button::ghost(&i18n.tr(go)).size(ButtonSize::Small).show(ui);
+        let open = bf_ui_kit::link(ui, &i18n.tr(go));
         let open = open.on_hover_text(keys::tip(ui.ctx(), &i18n.tr(go), id::JOURNAL_GO));
         if keys::pressed(ui, id::JOURNAL_GO, &open) || keys::fired(ui.ctx(), id::JOURNAL_GO) {
             out.open = Some(e.screen);
