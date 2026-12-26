@@ -72,6 +72,7 @@ fn the_folders_and_their_list() {
         open(&mut h, save);
         settle(&mut h);
         key(&mut h, Key::G);
+        shot(&mut h, THEME, &format!("500-budget-top-{tag}"));
         reach(
             &mut h,
             if before {

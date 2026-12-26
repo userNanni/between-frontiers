@@ -59,7 +59,7 @@ fn what_stands_against_the_player_reads() {
     let game = against_case::Game::new(tmp.join("root"));
     let s = game.session();
     let mut failures = Vec::new();
-    for (locale, warning, track, theirs, ours, draft) in [
+    for (locale, warning, track, theirs, ours, draft, clause) in [
         (
             "pt-BR",
             "Pressão por guerra: Japão",
@@ -77,6 +77,7 @@ fn what_stands_against_the_player_reads() {
                 "Japão, pressão popular por guerra: +",
             ],
             "O povo deste país cobra guerra contra você: +",
+            "O país inteiro (anexação)",
         ),
         (
             "en",
@@ -95,6 +96,7 @@ fn what_stands_against_the_player_reads() {
                 "Japan, popular pressure for war: +",
             ],
             "This country's people demand war against you: +",
+            "The whole country (annexation)",
         ),
     ] {
         let user = tmp.join(locale);
@@ -139,6 +141,16 @@ fn what_stands_against_the_player_reads() {
             w.crisis_demand.chosen = Some("JAP".into());
         }
         h.run_steps(4);
+        // The pressure before the clauses, which hold a long list of states.
+        let all = nodes(&h);
+        let top = |part: &str| {
+            let n = all.iter().find(|n| n.label.contains(part));
+            n.map(|n| n.rect.top())
+        };
+        match (top(draft), top(clause)) {
+            (Some(a), Some(b)) if a < b => {}
+            places => failures.push(format!("{locale}: pressure and clauses at {places:?}")),
+        }
         read(&mut h, &format!("{locale} draft"), &[draft], &mut failures);
         drop(h);
     }

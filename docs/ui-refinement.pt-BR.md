@@ -744,18 +744,16 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.
 - **Lista das pastas do governo na aba Orçamento.** Não há aba "Visão geral": a lista só diz quem decide em cada
   pasta e abre a página dela. Rever na rodada final se o lugar é esse.
-- **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
-  estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
+- **Feito. Pressão no alto do rascunho de exigência.** A pressão popular pela guerra vem logo abaixo do nome do
+  alvo, antes das cláusulas: não depende do que se pede, e a lista de estados a deixava abaixo da dobra.
 - **Feito. Link com cara de link.** O que leva a outra tela, aba ou lugar no mapa usa `bf_ui_kit::link` (cor de
   destaque e sublinhado); o que age onde está segue botão. Vale para "Abrir Obras", "Abrir Leis", "Abrir as forças",
   "Ver no mapa" e os outros que eram botão fantasma. O botão de voltar das Agendas continua como estava.
-- **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
-  ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
-- **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras
-  abas" ("Abrir Obras") levam as duas à mesma aba. Decidir na rodada final se a linha de "Em outras abas" sai.
-- **Meia folha em branco no Orçamento.** Ao rolar a coluna da direita até a lista das pastas, a da esquerda já
-  acabou e fica vazia. Decidir na rodada final se as colunas rolam juntas, se a lista sobe ou se
-  a da esquerda (receita e despesa) fica parada ao rolar, à vista enquanto se mexe nas pastas.
+- **Feito. A folha da pesquisa abaixo dos números do país.** Ela começa onde as outras janelas começam. Em tela
+  baixa (menos de 520 de altura para a folha, como em 960 × 540) segue no lugar antigo, para a árvore caber.
+- **Feito. Orçamento sem meia folha em branco.** A lista das pastas e "Em outras abas" passaram para a coluna da
+  esquerda, abaixo da receita e da despesa. Com as pastas ligadas, só a linha da Pasta das Obras leva a Obras;
+  "Abrir Obras" fica para quando a lista das pastas não aparece.
 - **Nível de mobilização (`mobilization_levels`).** A escolha fica na aba Forças, e a entrada das Agendas só aponta para
   ela. Falta: o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a munição de
   combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
