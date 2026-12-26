@@ -160,6 +160,23 @@ anterior lê o comando errado ou não carrega. Foi o que fizeram as cinco varian
 - Mudar os campos de uma variante que já existe também muda o save. Nesse caso, a variante antiga
   fica, e a nova forma entra no fim com outro nome.
 
+### Registros para a tela
+
+`GameWorld::records` (`crates/bf-sim/src/records.rs`, desde a versão 110) guarda o que a tela precisa
+contar e a simulação esquecia: guerras encerradas, avisos de denúncia, termos das dívidas antes de
+cada revisão, chegadas pelas vagas, saída de capital e o que a barrou, lucro estrangeiro que ficou
+no país, contágio e níveis da confiança, exércitos de janeiro, data das agendas e pagamentos entre
+governos.
+
+- **Nenhuma regra lê os registros**, e o hash do mundo os deixa de fora: uma partida corre igual com
+  ou sem eles (`tests/records.rs`). Uma regra que precise de um deles tem de guardá-lo como estado,
+  dentro do hash.
+- **Um save anterior abre com os registros vazios.** O que aconteceu antes não é inventado; uma
+  agenda que já valia na primeira leitura fica sem data.
+- **Tamanho:** os níveis da confiança ficam mês a mês por 20 anos e, antes disso, só os de janeiro;
+  o que é "do mês" guarda só o último mês. Guerras, avisos, revisões, exércitos e pagamentos por ano
+  crescem com a partida.
+
 ### Como acrescentar um campo ao mundo
 
 Qualquer mudança no que o `GameWorld` grava (campo novo, removido, reordenado ou de outro tipo,

@@ -74,6 +74,12 @@ fn tribute_moves_a_twelfth_from_treasury_to_treasury() {
     assert_eq!(w.econ.markets[gbr].treasury, g0 + Fixed::from_int(100));
     assert_eq!(money(&w), before);
     assert!(w.treaties.breaches.is_empty());
+    let [t] = &w.records.transfers[..] else {
+        panic!("one line a year: {:?}", w.records.transfers);
+    };
+    assert_eq!((usize::from(t.from), usize::from(t.to)), (egy, gbr));
+    assert_eq!(t.amount, Fixed::from_int(100));
+    assert_eq!(t.kind, bf_sim::records::TransferKind::Tribute);
 }
 
 #[test]

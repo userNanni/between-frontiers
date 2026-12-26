@@ -134,6 +134,7 @@ pub fn main() -> Result<(), String> {
             claim_memory: None,
             agenda_tension: None,
             rivalry: None,
+            recorded_agendas: None,
             characters: None,
         }),
     );

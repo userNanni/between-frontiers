@@ -12,6 +12,7 @@ use super::state::Region;
 use super::week::ECON;
 use super::{Unlocks, WORKER_SHARE, fill, livelihood, milli, plant_tfp, workers};
 use crate::game::GameWorld;
+use crate::records::{HostRoom, Outflow};
 
 // ---------------------------------------------------------------------------------------------
 // Labour
@@ -172,6 +173,8 @@ pub struct LabourChange {
     laid_off: Option<i64>,
     /// Pioneers: land cleared toward the next level, and the levels they open this month.
     pioneers: (Fixed, Option<(u8, i64)>),
+    /// Who came only because of the empty places (`Moves::by_vacancy`), for the records.
+    by_vacancy: i64,
 }
 
 /// The savings of a region's pops while its people change profession (PS1,
@@ -482,6 +485,7 @@ fn labour_region(
         informal,
         laid_off,
         pioneers: (r.pioneer_km2, None),
+        by_vacancy: moves.by_vacancy,
     }
 }
 
@@ -624,6 +628,11 @@ impl System<GameWorld> for Labour {
         if lost_living || waits {
             lives.resize(econ.regions.len(), Default::default());
         }
+        world.records.by_vacancy = if self.to_vacancy {
+            changes.iter().map(|c| c.by_vacancy).collect()
+        } else {
+            Vec::new()
+        };
         for (ri, (r, c)) in econ.regions.iter_mut().zip(changes).enumerate() {
             if let Some(by) = c.called.filter(|by| by.iter().any(|&n| n > 0)) {
                 called.push((ri as u32, by));
@@ -934,6 +943,9 @@ pub struct InvestmentChanges {
     abroad: Vec<(u16, super::state::Project)>,
     /// The month's upkeep of the plants (`Switches::upkeep_replaces_wear`).
     mended: super::last_plant::Mended,
+    /// What moved or held the money the funds offered abroad, for the records.
+    outflows: Vec<Outflow>,
+    rooms: Vec<HostRoom>,
 }
 
 /// Value added per level per week at base prices of a method (used for capital cost).
@@ -1885,28 +1897,27 @@ impl System<GameWorld> for Investment {
                 budget
             });
         }
+        let (mut outflows, mut rooms) = (Vec::new(), Vec::new());
         if let Some(site) = &site {
-            builds.extend(
-                abroad(
-                    cat,
-                    world,
-                    year,
-                    (&busy, &queued),
-                    (&leftover, self.by_gap.then_some(free.as_slice())),
-                    site,
-                    (
-                        self.capital_brake,
-                        if self.local_payout {
-                            crate::foreign_capital::LOCAL_PAYOUT_OWNER_SHARE
-                        } else {
-                            Fixed::ONE
-                        },
-                        self.host_share_risk,
-                    ),
-                )
-                .into_iter()
-                .filter(|b| !is_stopped(b.region)),
+            let works;
+            (works, outflows, rooms) = abroad(
+                cat,
+                world,
+                year,
+                (&busy, &queued),
+                (&leftover, self.by_gap.then_some(free.as_slice())),
+                site,
+                (
+                    self.capital_brake,
+                    if self.local_payout {
+                        crate::foreign_capital::LOCAL_PAYOUT_OWNER_SHARE
+                    } else {
+                        Fixed::ONE
+                    },
+                    self.host_share_risk,
+                ),
             );
+            builds.extend(works.into_iter().filter(|b| !is_stopped(b.region)));
         }
         // TR1: the farms take the tractors left, the first to be built first; those that come
         // after go up by hand.
@@ -1979,6 +1990,8 @@ impl System<GameWorld> for Investment {
             ordered,
             abroad,
             mended,
+            outflows,
+            rooms,
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
@@ -2042,6 +2055,8 @@ impl System<GameWorld> for Investment {
                 world.confidence.defaulted(mi, lost);
             }
         }
+        world.records.outflows = changes.outflows;
+        world.records.rooms = changes.rooms;
         for b in changes.builds {
             if let Some(farm) = b.clears {
                 clear_land(&self.cat, &mut econ.regions[b.region], farm);
@@ -2051,6 +2066,16 @@ impl System<GameWorld> for Investment {
                 econ.markets[market].construction[g as usize] += q;
             }
             if let Some(owner) = b.owner {
+                if let Some(o) = world.records.outflows.get_mut(usize::from(owner)) {
+                    *if b.from_retained {
+                        &mut o.from_kept
+                    } else {
+                        &mut o.sent
+                    } += b.cost;
+                }
+                if let Some(r) = world.records.rooms.get_mut(market) {
+                    r.used += b.cost;
+                }
                 // The owner's fund pays the host's for the work, which the host's builders do
                 // and its pool pays as they deliver (`docs/foreign-capital.pt-BR.md`, section 3).
                 // Earnings kept in the host are in its fund already: the claim pays.
@@ -2187,7 +2212,7 @@ fn abroad(
     // The brake (`Switches::capital_brake`), the share of the profit a foreign owner takes and
     // the host's risk for its foreign share (`Switches::host_share_risk`).
     (brake, owner_share, share_risk): (bool, Fixed, bool),
-) -> Vec<Build> {
+) -> (Vec<Build>, Vec<Outflow>, Vec<HostRoom>) {
     use crate::foreign_capital::{
         Expropriation, Openness, Site, allocate_capped, expropriation_premium,
     };
@@ -2195,7 +2220,7 @@ fn abroad(
     let econ = &world.econ;
     let nm = econ.markets.len();
     if nm < 2 || !leftover.iter().any(|l| *l > Fixed::ZERO) {
-        return Vec::new();
+        return Default::default();
     }
     // Hands a new plant can hire in each state, as the home builders count them.
     let idle: Vec<i64> = econ
@@ -2296,6 +2321,8 @@ fn abroad(
         /// The bench's counters 0 to 3 for this fund ([`ABROAD_HELD`]), added after the
         /// parallel part, in fund order.
         held: [i64; 4],
+        /// The same for the records.
+        flow: Outflow,
     }
     // The first method's base value added by kind, for a level's capital (`level_capital`).
     let base0: Vec<Fixed> = (0..cat.buildings.len())
@@ -2484,6 +2511,7 @@ fn abroad(
                 sites: Vec::new(),
                 amounts: Vec::new(),
                 held: [0; 4],
+                flow: Outflow::default(),
             };
             if leftover[o] <= Fixed::ZERO {
                 return plan;
@@ -2493,6 +2521,7 @@ fn abroad(
             // share of a plant's profit at home too (the rest is the owners' payout), so with
             // `capital_local_payout` both sides scale by it.
             let home_return = hurdle(home) * owner_share;
+            plan.flow.home_return = home_return;
             let mut sites = Vec::new();
             let mut rooms = Vec::new();
             for &(_, kind, method) in &fund_kinds[o] {
@@ -2505,6 +2534,8 @@ fn abroad(
                     .iter()
                     .filter(|c| c.dest != o && c.net > home_return)
                 {
+                    plan.flow.sites += 1;
+                    plan.flow.best_return = plan.flow.best_return.max(c.net);
                     rooms.push((c.by_hands, c.by_room));
                     sites.push(c.site);
                     plan.sites.push((c.ri, kind as u16, method, c.level));
@@ -2531,12 +2562,18 @@ fn abroad(
                 .map(|p| (p.amount, p.weight))
                 .collect();
             plan.held[0] += (send * cap).raw() / 1000;
+            plan.flow.offered = send * cap;
             for (s, (&(amount, _), &(by_hands, by_room))) in
                 sites.iter().zip(plan.amounts.iter().zip(&rooms))
             {
                 plan.held[1] += amount.raw() / 1000;
                 if amount > Fixed::ZERO && amount >= s.room {
                     plan.held[if by_hands <= by_room { 2 } else { 3 }] += amount.raw() / 1000;
+                    *if by_hands <= by_room {
+                        &mut plan.flow.full_hands
+                    } else {
+                        &mut plan.flow.full_room
+                    } += amount;
                 }
             }
             plan
@@ -2550,9 +2587,18 @@ fn abroad(
         .iter()
         .map(|m| m.gdp_last_year * max_inflow / 12)
         .collect();
+    let rooms: Vec<HostRoom> = absorb
+        .iter()
+        .map(|&ceiling| HostRoom {
+            ceiling,
+            used: Fixed::ZERO,
+        })
+        .collect();
     let mut out = Vec::new();
+    let mut flows = Vec::with_capacity(nm);
     let construction = cat.construction;
     for (o, plan) in plans.into_iter().enumerate() {
+        let mut flow = plan.flow;
         for (i, v) in plan.held.iter().enumerate() {
             ABROAD_HELD[i].fetch_add(*v, std::sync::atomic::Ordering::Relaxed);
         }
@@ -2605,6 +2651,8 @@ fn abroad(
                 .max(0);
             held(4, cost * (want - staffed));
             held(5, cost * (staffed - n));
+            flow.unbuilt_hands += cost * (want - staffed);
+            flow.unbuilt_room += cost * (staffed - n);
             levels[i] = n;
             absorb[host] -= cost * n;
             idle[ri] -= n * hands;
@@ -2664,8 +2712,9 @@ fn abroad(
                 });
             }
         }
+        flows.push(flow);
     }
-    out
+    (out, flows, rooms)
 }
 
 /// The public works the governments asked for (D8, `GameCommand::AddWork`), each checked

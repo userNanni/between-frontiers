@@ -119,7 +119,9 @@ fn a_save_keeps_the_reading() {
     assert_eq!(back.farm_pay, w.farm_pay);
     assert_eq!(hash_of(&back), hash_of(&w));
     // A version 93 save lacks the field; the reading starts again.
-    let w = run("", Date::new(1925, 1, 9));
+    let mut w = run("", Date::new(1925, 1, 9));
+    // What is kept only to be shown (110) is not empty: the armies of January.
+    w.records = Default::default();
     let mut b = encode_world(&w, None).unwrap();
     // The empty pace of the tractor (100), monuments (99), land of the farms (98), custom of small families (97), rivalry (96), training (95)
     // and reading (94).

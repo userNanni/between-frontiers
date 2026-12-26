@@ -1080,7 +1080,20 @@ pub fn denounce_valued(world: &mut GameWorld, agreement: u32, tag: &str, date: D
             .iter_mut()
             .find(|a| a.id == agreement)
         {
-            a.term_years = Some(a.term_years.map_or(end, |t| t.min(end)));
+            let end = a.term_years.map_or(end, |t| t.min(end));
+            a.term_years = Some(end);
+            let notices = &mut world.records.notices;
+            if !notices
+                .iter()
+                .any(|n| n.agreement == agreement && n.by == tag)
+            {
+                notices.push(crate::records::Notice {
+                    agreement,
+                    by: tag.to_owned(),
+                    date,
+                    ends: signed + i32::from(end),
+                });
+            }
         }
         return;
     }

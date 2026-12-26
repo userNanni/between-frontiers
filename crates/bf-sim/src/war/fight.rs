@@ -418,6 +418,23 @@ pub fn peace_signed(
     date: laplace_schelling::Date,
     of_the_war: bool,
 ) -> Vec<u32> {
+    world
+        .war
+        .conflicts
+        .wars
+        .iter()
+        .filter(|w| signed_peace(world, w, date, of_the_war).is_some())
+        .map(|w| w.id)
+        .collect()
+}
+
+/// The agreement that ends `w` in the seven days to `date` ([`peace_signed`]), the first one.
+pub fn signed_peace(
+    world: &GameWorld,
+    w: &super::crisis::War,
+    date: laplace_schelling::Date,
+    of_the_war: bool,
+) -> Option<u32> {
     let tag = |m: u16| {
         world
             .countries
@@ -426,38 +443,26 @@ pub fn peace_signed(
             .map(|(_, c)| c.tag.as_str())
     };
     let since = date.to_days() - 7;
-    world
-        .war
-        .conflicts
-        .wars
-        .iter()
-        .filter(|w| {
-            let (y, m, d) = w.since;
-            let began = laplace_schelling::Date::new(y, m, d).to_days();
-            let its_own = |c: &crate::treaty_table::Closed| {
-                let day = c.date.to_days();
-                day > began
-                    || (day == began
-                        && super::support::gives_demand(&c.proposal, w, &|m| {
-                            tag(m).map(str::to_owned)
-                        }))
-            };
-            world.treaties.table.closed.iter().any(|c| {
-                matches!(c.outcome, crate::treaty_table::Outcome::Signed(_))
-                    && c.date.to_days() >= since
-                    && (!of_the_war || its_own(c))
-                    && {
-                        // The leaders of the two sides: a separate peace of an ally comes later.
-                        let on = |side: &[u16], t: &str| {
-                            side.first().is_some_and(|&m| tag(m) == Some(t))
-                        };
-                        (on(&w.side_a, &c.from) && on(&w.side_b, &c.to))
-                            || (on(&w.side_b, &c.from) && on(&w.side_a, &c.to))
-                    }
-            })
-        })
-        .map(|w| w.id)
-        .collect()
+    let (y, m, d) = w.since;
+    let began = laplace_schelling::Date::new(y, m, d).to_days();
+    let its_own = |c: &crate::treaty_table::Closed| {
+        let day = c.date.to_days();
+        day > began
+            || (day == began
+                && super::support::gives_demand(&c.proposal, w, &|m| tag(m).map(str::to_owned)))
+    };
+    // The leaders of the two sides: a separate peace of an ally comes later.
+    let on = |side: &[u16], t: &str| side.first().is_some_and(|&m| tag(m) == Some(t));
+    world.treaties.table.closed.iter().find_map(|c| {
+        let crate::treaty_table::Outcome::Signed(id) = c.outcome else {
+            return None;
+        };
+        let leaders = || {
+            (on(&w.side_a, &c.from) && on(&w.side_b, &c.to))
+                || (on(&w.side_b, &c.from) && on(&w.side_a, &c.to))
+        };
+        (c.date.to_days() >= since && (!of_the_war || its_own(c)) && leaders()).then_some(id)
+    })
 }
 
 /// The pairs of countries at war, (a, b) with a < b, sorted and without repeats: every member

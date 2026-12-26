@@ -106,7 +106,9 @@ fn a_save_keeps_the_life_of_1925() {
     let off = data("");
     let mut s = session(&off);
     s.sim.run_until(Date::new(1925, 3, 1));
-    let w = s.world().clone();
+    let mut w = s.world().clone();
+    // What is kept only to be shown (110) is not empty: the armies of January.
+    w.records = Default::default();
     let now = encode_world(&w, None).unwrap();
     let mut b = now.clone();
     // The empty productivity of industry and of services (107) and life of 1925 (103).

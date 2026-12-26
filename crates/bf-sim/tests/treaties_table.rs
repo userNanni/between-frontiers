@@ -208,12 +208,18 @@ fn a_denunciation_ends_by_its_notice_or_as_a_breach() {
     let ag = w.treaties.in_force(a).unwrap();
     assert_eq!(ag.term_years, Some(7), "ends in 1932, two years of notice");
     assert!(w.treaties.breaches.is_empty());
+    let [n] = &w.records.notices[..] else {
+        panic!("one notice: {:?}", w.records.notices);
+    };
+    assert_eq!((n.agreement, n.by.as_str(), n.ends), (a, "GBR", 1932));
+    assert_eq!(n.date, Date::new(1930, 3, 3));
     let b = pact(&mut w, 0);
     w.treaties.table.denounce.push((b, "GBR".into()));
     week(&mut w, cat(), Date::new(1930, 3, 10));
     assert!(w.treaties.in_force(b).is_none());
     assert_eq!(w.treaties.breaches.len(), 1);
     assert_eq!(w.treaties.breaches[0].cause, BreachCause::Denounced);
+    assert_eq!(w.records.notices.len(), 1, "without notice, a breach");
     // Only a party denounces.
     w.treaties.table.denounce.push((a, "USA".into()));
     week(&mut w, cat(), Date::new(1930, 3, 17));

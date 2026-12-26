@@ -2668,6 +2668,13 @@ impl System<GameWorld> for Week {
         };
         let mut payout = vec![Fixed::ZERO; capitalists.len()];
         for (owner, host, out, kept) in remitted {
+            if self.local_payout {
+                // The owners' part taken off the stake (`owners_in` above).
+                let stayed = (out + kept) * PAYOUT / (Fixed::ONE - PAYOUT);
+                world
+                    .records
+                    .stayed(year, usize::from(host), markets.len(), stayed);
+            }
             payments.record_remittance(year, owner as usize, host as usize, out);
             if capitalists.get(owner as usize).is_some_and(|&n| n > 0) {
                 let p = out * PAYOUT;

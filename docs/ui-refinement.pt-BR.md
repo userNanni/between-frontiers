@@ -79,13 +79,21 @@ confiança, capital, capital externo e falta de braços (EW1).
 
 ### O que pede a simulação
 
-A tela não resolve sozinha; o dono decide depois se entra.
+Guardado desde o save 110 em `GameWorld::records` (decisão SV1; `docs/saves.pt-BR.md`, "Registros
+para a tela"). Falta a tela ler.
 
-| O que falta guardar | O que destrava na tela |
+| O que o save guarda | O que destrava na tela |
 |---|---|
-| Guerras encerradas no save: datas, como acabou, estados ocupados no fim | A aba Guerra mostra as guerras passadas também depois de carregar um save; hoje o registro some |
-| O aviso de denúncia de um acordo: quem avisou e quando | A linha do acordo diz quem pediu a saída e quanto falta para ela valer |
-| As revisões anteriores de cada dívida entre governos | O histórico lista todas as revisões, não só a última |
+| Guerras encerradas: datas, como acabou, estados ocupados no fim | A aba Guerra mostra as guerras passadas também depois de carregar um save |
+| O aviso de denúncia de um acordo: quem avisou, quando e o ano em que acaba | A linha do acordo diz quem pediu a saída e quanto falta para ela valer |
+| Os termos de cada dívida entre governos antes de cada revisão | O histórico lista todas as revisões, não só a última |
+| Quem chegou no mês só por causa das vagas, por estado | A dica da migração separa o que a falta de gente puxou |
+| O capital que saiu, o retorno pedido em casa e o melhor de fora, e o que faltou de mão de obra ou de teto | A tela de capital diz por que o fundo não investiu fora |
+| A parte do lucro estrangeiro que ficou no país, no ano e no anterior | O painel do capital estrangeiro mostra o que não saiu |
+| De quem veio o contágio e os três níveis da confiança por mês | A curva dos níveis e a causa do mês |
+| O tamanho dos exércitos em cada janeiro | A curva das forças |
+| O mês em que cada agenda passou a valer | O aviso não depende de a partida estar aberta naquele dia |
+| O que um governo pagou a outro, por tipo e ano | Tributo, pagamento de acordo e ocupação em linhas separadas |
 
 ## Guerra: janela e decisões das Agendas
 
@@ -250,8 +258,8 @@ rolagem fica onde estava.
 - **A saída que toca o país aparecia duas vezes** na tela de acordos. Feito: a saída
   fica só em Encerrados, e Quebras diz numa linha que não há outra.
 - **A denúncia com aviso não aparece.** O sim só encurta o prazo do pacto, sem registro de quem
-  denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. Para
-  mostrar, precisa de registro no sim (quem e quando), junto com o "histórico de guerras no save".
+  denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. O save
+  110 guarda quem e quando (`records.notices`); falta a tela.
 
 ### Capital estrangeiro e freio (print 244)
 
@@ -357,8 +365,9 @@ rolagem fica onde estava.
   nem o miram ficam recolhidas em "Outras potências", e os personagens de fora, em "De outros
   países".
 - **Resolvido:** a agenda aparece no painel do país dono e no do alvo, e o Acompanhamento avisa
-  por doze meses quando uma contra o jogador passa a valer. O save não guarda o dia em que a
-  agenda passou a valer: ao carregar uma partida, as que já valem não geram aviso.
+  por doze meses quando uma contra o jogador passa a valer. O save guarda o mês em que a agenda
+  passou a valer desde a versão 110 (`records.agendas`); a tela ainda não lê: ao carregar uma
+  partida, as que já valem não geram aviso.
 - **Falta:** o peso na mesma escala das outras parcelas da decisão da IA: hoje é "+ 20 %" sobre o
   valor, sem dizer o que o valor sem a agenda seria.
 
@@ -662,9 +671,8 @@ Apareceram na passada e vão para o thread da guerra ou de interface, sem espera
   guerra que não existia mais. Agora ela mostra a guerra encerrada: quando foi declarada, quanto
   durou, a data do fim, como terminou (paz e cláusulas, ou quem desistiu) e os estados ocupados no
   fim. O registro fica só na memória do cliente: some ao carregar um save.
-- **Histórico de guerras no save (registro em `war`).** Para a rodada final: o sim guardar as
-  guerras encerradas (datas, como terminou, estados ocupados no fim), para que a aba Guerra mostre
-  o registro também depois de carregar um save.
+- **Histórico de guerras no save.** Guardado desde a versão 110 (`records.wars`: datas, como
+  terminou, estados ocupados no fim); falta a aba Guerra ler o registro depois de carregar um save.
 - **Desemprego alto em 1925 e caindo com o juro a zero (achado de dado, C1, #534; para o
   equilíbrio).** As séries da confiança (`bf-bench --game --years 10 --confidence-out`, todas as
   chaves desligadas, hash `71d55cda…`) leem o desemprego de `gold::unemployment`, a parte ociosa
@@ -737,8 +745,8 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   da coluna do banco central e ocupa a largura inteira, em duas colunas, abaixo das contas.
 - **Feito no lote 5. Séries da confiança em gráfico (C1).** Cada linha da leitura mensal tem a curva
   dos meses guardados (até 24); a dica diz o mínimo, o máximo e, com dois anos fechados, o gráfico
-  por ano. **Falta:** os três níveis (investidores, bancos, famílias) não têm curva, porque a
-  simulação não guarda a série deles; guardá-la muda o save.
+  por ano. **Falta:** a curva dos três níveis (investidores, bancos, famílias), que o save guarda
+  desde a versão 110 (`records.levels`).
 - **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
   grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
   mostra o estado (sim/não), com o link "Ver a lei do seguro" embaixo. Sem o seguro, a linha seguinte dá o apoio ao

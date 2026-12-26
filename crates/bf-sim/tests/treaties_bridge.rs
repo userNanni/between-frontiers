@@ -250,7 +250,31 @@ fn a_union_payment_and_revision() {
         term_years: None,
         notice_years: 0,
     };
+    let owed = |w: &GameWorld| {
+        let mut debts = w.econ.ledger.debts.iter();
+        debts
+            .find(|d| usize::from(d.creditor) == fra && usize::from(d.debtor) == ger)
+            .cloned()
+            .unwrap()
+    };
+    let before = owed(&w);
     sign(&mut w, &p, "union-test");
+    // The terms before the revision and the payment stay on record.
+    let [r] = &w.records.revisions[..] else {
+        panic!("one revision: {:?}", w.records.revisions);
+    };
+    assert_eq!((r.debt, r.years_left), (before.id, before.years_left));
+    assert_eq!(
+        (r.principal, r.rate, r.annuity),
+        (before.principal, before.rate, before.annuity)
+    );
+    assert_eq!(r.forgiven, before.principal);
+    let [t] = &w.records.transfers[..] else {
+        panic!("one payment: {:?}", w.records.transfers);
+    };
+    assert_eq!((usize::from(t.from), usize::from(t.to)), (ger, fra));
+    assert_eq!(t.amount, Fixed::from_int(2_000_000));
+    assert_eq!(t.kind, bf_sim::records::TransferKind::Settlement);
     assert_eq!(
         w.econ
             .regions
