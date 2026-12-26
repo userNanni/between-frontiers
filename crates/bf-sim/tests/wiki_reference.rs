@@ -537,6 +537,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A fábrica que vende menos do que pode fazer demite parte da equipe a cada mês.",
     ),
     (
+        "laid_off_wait",
+        "A fábrica só começa a demitir abaixo de 90 % de uso, e o demitido fica sem trabalho, contado como desempregado, até uma fábrica contratar de novo; a cada mês, 4 % dos que esperam desistem e vão para o trabalho de rua. Precisa da chave `jobs_follow_use`. Desligada, o demitido já está na rua no mesmo mês.",
+    ),
+    (
         "land_not_for_sale",
         "Em paz, a IA não assina tratado que entregue terra sua (estado, país libertado ou união) nem que renuncie a uma reivindicação sua, seja qual for o pagamento. Entre países em guerra nada muda. Desligada, a conta do tratado dá valor zero aos dois, e qualquer pagamento os compra.",
     ),

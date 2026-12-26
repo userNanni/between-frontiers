@@ -23,6 +23,7 @@ fn month(d: &GameData, w: &mut GameWorld, month: u8) {
     let l = Labour {
         cat: Arc::clone(&d.catalogue),
         jobs_follow_use: false,
+        laid_off_wait: false,
         colony_distance: false,
         colony_one_road: false,
         soldiers_follow: false,
