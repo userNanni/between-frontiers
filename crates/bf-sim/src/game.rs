@@ -3549,6 +3549,11 @@ pub struct Switches {
     /// (`treaty::Agreement::entering`, docs/treaties.pt-BR.md, "Assinado antes de 1925"): of the
     /// scenario, the Nine-Power Treaty. Needs `treaties_in_force`. Off: they never enter.
     pub signed_treaties_enter: bool,
+    /// The payments between governments that a treaty signed by the start date already fixed for
+    /// later years change on their date (`treaty::annuity_steps`, docs/treaties.pt-BR.md, "Os
+    /// degraus da anuidade"): of the scenario, the Dawes plan's. A line whose payment an
+    /// agreement changed is no longer moved. Off: the first year's payment lasts.
+    pub annuity_steps: bool,
     /// NU1, the umbrella by the war's direction (`war::balance`, docs/war.pt-BR.md, "O
     /// guarda-chuva e a direção da guerra"): in the war a country declares, or the crisis where
     /// it demands, the bomb of an ally that only defends it does not count in the balance; only
@@ -3643,6 +3648,7 @@ impl Switches {
         "nuclear_test_when_ready",
         "ai_peace",
         "annual_rate_compound",
+        "annuity_steps",
         "anti_war",
         "arms_abroad",
         "arms_by_type",
@@ -4087,6 +4093,7 @@ impl Switches {
             "treaties_in_force" => self.treaties_in_force = true,
             "treaty_terms" => self.treaty_terms = true,
             "signed_treaties_enter" => self.signed_treaties_enter = true,
+            "annuity_steps" => self.annuity_steps = true,
             "umbrella_direction" => self.umbrella_direction = true,
             "union_services" => self.union_services = true,
             "war" => self.war = true,
@@ -4625,6 +4632,7 @@ pub fn schedule_with_diag(
                 || switches.reputation
                 || switches.treaty_terms
                 || switches.signed_treaties_enter
+                || switches.annuity_steps
             {
                 s.add(crate::treaty_system::TreatyMonth {
                     setup,

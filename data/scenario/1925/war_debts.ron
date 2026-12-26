@@ -16,8 +16,8 @@
         // German reparations under the Dawes plan, split by the Spa percentages. The A and B
         // bonds of the London Schedule (50 billion gold marks) are the debt; the rest of the 132
         // billion (the C bonds, 82 billion) is the nominal part. Dawes fixed no total: the first
-        // annuity is 1 billion, rising to 2.5 billion after five years (the steps are not
-        // modelled yet). Rate 0 and 50 years: DESIGN CHOICE, the annuity over the principal,
+        // annuity is 1 billion, rising to 2.5 billion in the fifth year (`schedules` below, behind
+        // the switch `annuity_steps`). Rate 0 and 50 years: DESIGN CHOICE, the annuity over the principal,
         // since Dawes set yearly payments, not interest. The remaining 8 % of the Spa split went
         // to the other Allies without a split in the source: not in the ledger.
         (treaty: "dawes_plan", debtor: "GER", creditor: "FRA", unit: "gold mark",
@@ -48,5 +48,20 @@
         (treaty: "baldwin_mellon_settlement", debtor: "GBR", creditor: "USA", unit: "dollar",
             unit_gold_grams: 1.504632, principal: 4600000000.0, rate: 0.03, years: 60,
             source: "British proposal of 1923-06-18 accepted by the United States, sections 1-2 (principal US$ 4,600,000,000; bonds dated 1922-12-15 maturing 1984-12-15; 3 % to 1932-12-15, 3.5 % after), https://digi.econbiz.de/viewer/fulltext/1831796236/4/"),
+    ],
+    // The annuities of the Dawes plan after the first, for the whole treaty, in gold marks; each
+    // creditor takes its share. The plan's year starts on 1 September (in force 1924-09-01), so
+    // its second year starts in 1925. They are everything Germany owes the Allies for the war:
+    // occupation armies and control commissions included. The third and fourth may move by up to
+    // 250 million and the fifth carries a supplement by an index of prosperity: neither is
+    // modelled. The plan has part of them paid by the railways and by industry; here the
+    // treasury pays them all.
+    schedules: [
+        (treaty: "dawes_plan", steps: [
+            ("1925-09-01", 1220000000.0),
+            ("1926-09-01", 1200000000.0),
+            ("1927-09-01", 1750000000.0),
+            ("1928-09-01", 2500000000.0),
+        ], source: "Report of the First Committee of Experts (1924-04-09), section X, in Federal Reserve Bulletin, May 1924, p. 365, repeated on p. 354; what the annuities include: section XI. See SOURCES.md, 'Reparation annuities'"),
     ],
 )
