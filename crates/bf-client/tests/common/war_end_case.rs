@@ -8,6 +8,7 @@
 
 use bf_sim::game::{GameCommand, Session};
 use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
+use bf_sim::treaty_table::{Closed, Outcome};
 use laplace_schelling::calendar::Date;
 
 /// The rules the case needs, for `BF_RULES`.
@@ -60,4 +61,38 @@ pub fn before_peace(d: &bf_sim::data::GameData) -> Session {
         "still at war on 16 September"
     );
     s
+}
+
+/// Puts a peace of the 18th on the table's record, Poland recognised by Czechoslovakia and
+/// each bound not to attack the other: the war's end, on the 22nd, then reads as this peace.
+pub fn sign_peace(s: &mut Session) {
+    let clause = |kind, giver, receiver| Clause {
+        kind,
+        giver,
+        receiver,
+        until: None,
+        note: None,
+    };
+    s.sim.world_mut().treaties.table.closed.push(Closed {
+        id: 9_000,
+        from: "POL".into(),
+        to: "CZE".into(),
+        proposal: Proposal {
+            side_a: vec!["POL".into()],
+            side_b: vec!["CZE".into()],
+            clauses: vec![
+                clause(
+                    ClauseKind::Recognition { border: true },
+                    Side::Junior,
+                    Side::Senior,
+                ),
+                clause(ClauseKind::NonAggression, Side::Junior, Side::Senior),
+                clause(ClauseKind::NonAggression, Side::Senior, Side::Junior),
+            ],
+            term_years: None,
+            notice_years: 0,
+        },
+        date: Date::new(1925, 9, 18),
+        outcome: Outcome::Signed(9_000),
+    });
 }

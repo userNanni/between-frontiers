@@ -614,7 +614,7 @@ pub struct EndedWar {
     pub declared: bool,
     pub since: (i32, u8, u8),
     pub weeks: i64,
-    /// The peace signed at the table between the two leaders: its date and its clauses' keys;
+    /// The peace signed at the table between the two leaders: its date and its terms;
     /// `None` when none is found (the war ended otherwise).
     pub peace: Option<EndedPeace>,
     /// When the window saw it gone, for a war without a signed peace.
@@ -624,11 +624,11 @@ pub struct EndedWar {
     pub taken: usize,
 }
 
-/// The peace that ended a war: its date and its clauses' keys.
+/// The peace that ended a war: its date and what was signed, with who gives each clause to whom.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EndedPeace {
     pub date: (i32, u8, u8),
-    pub clauses: Vec<&'static str>,
+    pub terms: Proposal,
 }
 
 /// How many ended wars the window keeps.
@@ -669,7 +669,7 @@ pub fn ended_since(
             .max_by_key(|c| c.date.to_days())
             .map(|c| EndedPeace {
                 date: (c.date.year, c.date.month, c.date.day),
-                clauses: c.proposal.clauses.iter().map(|k| k.kind.key()).collect(),
+                terms: c.proposal.clone(),
             });
         out.push(EndedWar {
             id: w.id,

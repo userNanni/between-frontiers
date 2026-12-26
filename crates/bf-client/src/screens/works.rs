@@ -317,41 +317,10 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
             }
             ui.add_space(space::LG);
         }
-        // "Only my list": every priority at zero, the rule proposes nothing.
-        let priority = cx
-            .drafts
-            .priority
-            .or_else(|| cx.view.map(|v| v.budget.priority))
-            .unwrap_or_default();
-        let mut only_mine = priority.iter().all(|w| *w == 0);
-        let t = bf_ui_kit::toggle(ui, &mut only_mine);
-        let typed = keys::single(ui, "works.only_mine", 'L', t.rect);
-        if typed {
-            only_mine = !only_mine;
+        // With the folders on, it sits under the head that says whose the weights are.
+        if !folders {
+            only_mine(ui, cx);
         }
-        if t.changed() || typed {
-            let weights = if only_mine {
-                cx.works.saved_priority = Some(priority);
-                [0; PUBLIC_CATEGORIES]
-            } else {
-                cx.works
-                    .saved_priority
-                    .take()
-                    .unwrap_or(bf_sim::econ::public::DEFAULT_PRIORITY)
-            };
-            cx.commands.push(GameCommand::SetPublicPriority {
-                tag: cx.tag.to_owned(),
-                weights,
-            });
-            cx.drafts.touch(cx.snap.tick);
-            cx.drafts.priority = Some(weights);
-            cx.drafts.weights_taken = Some(true);
-        }
-        ui.label(
-            RichText::new(i18n.tr("works-only-mine"))
-                .font(bf_ui_kit::theme::sans(size::SMALL))
-                .color(ink(ui).text),
-        );
     });
     if let Some(v) = cx.view {
         bf_ui_kit::gap(ui, space::SM);
@@ -999,4 +968,43 @@ fn kinds_by_sector(
     } else if here.is_some() && !list.iter().any(fits_here) {
         bf_ui_kit::muted(ui, &i18n.tr("works-new-here-none"));
     }
+}
+
+/// "Only my list": every priority at zero, the rule proposes nothing.
+pub(super) fn only_mine(ui: &mut Ui, cx: &mut TabContext<'_>) {
+    let i18n = cx.i18n;
+    let priority = cx
+        .drafts
+        .priority
+        .or_else(|| cx.view.map(|v| v.budget.priority))
+        .unwrap_or_default();
+    let mut only_mine = priority.iter().all(|w| *w == 0);
+    let t = bf_ui_kit::toggle(ui, &mut only_mine);
+    let typed = keys::single(ui, "works.only_mine", 'L', t.rect);
+    if typed {
+        only_mine = !only_mine;
+    }
+    if t.changed() || typed {
+        let weights = if only_mine {
+            cx.works.saved_priority = Some(priority);
+            [0; PUBLIC_CATEGORIES]
+        } else {
+            cx.works
+                .saved_priority
+                .take()
+                .unwrap_or(bf_sim::econ::public::DEFAULT_PRIORITY)
+        };
+        cx.commands.push(GameCommand::SetPublicPriority {
+            tag: cx.tag.to_owned(),
+            weights,
+        });
+        cx.drafts.touch(cx.snap.tick);
+        cx.drafts.priority = Some(weights);
+        cx.drafts.weights_taken = Some(true);
+    }
+    ui.label(
+        RichText::new(i18n.tr("works-only-mine"))
+            .font(bf_ui_kit::theme::sans(size::SMALL))
+            .color(ink(ui).text),
+    );
 }

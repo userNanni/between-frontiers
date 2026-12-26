@@ -88,6 +88,22 @@ pub fn small(ui: &mut Ui, text: &str) -> Response {
     )
 }
 
+/// A text that opens another screen: accent and underlined, for the accent alone is also the
+/// colour of headings and notes.
+pub fn link(ui: &mut Ui, text: &str) -> Response {
+    ui.add(
+        egui::Label::new(
+            RichText::new(text)
+                .font(sans_medium(size::SMALL))
+                .color(ink(ui).accent)
+                .underline(),
+        )
+        .sense(Sense::click())
+        .selectable(false),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 pub fn error_text(ui: &mut Ui, text: &str) -> Response {
     ui.add(
         egui::Label::new(

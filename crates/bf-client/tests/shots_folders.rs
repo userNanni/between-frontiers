@@ -87,6 +87,8 @@ fn the_folders_and_their_list() {
         h.key_press_modifiers(egui::Modifiers::SHIFT, Key::B);
         settle(&mut h);
         shot(&mut h, THEME, &format!("502-works-{tag}"));
+        reach(&mut h, "Só a minha lista");
+        shot(&mut h, THEME, &format!("502-works-weights-{tag}"));
         if !before {
             click(&mut h, "Assumir a pasta");
             shot(&mut h, THEME, &format!("503-works-yours-{tag}"));

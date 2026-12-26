@@ -1,6 +1,6 @@
 //! The war window and the overview warn of the rationing of ammunition (`depot_ammunition`), only
-//! while it is rationed; both lead to the forces tab, where the depot is, and fit in both
-//! languages. Its own binary: only a process alone may write `BF_RULES`.
+//! while it is rationed; both lead to the forces tab, where the depot is and whence a link leads
+//! to the fronts, and fit in both languages. Its own binary: only a process alone may write `BF_RULES`.
 
 use bf_client::app::Transition;
 use bf_client::saves;
@@ -89,7 +89,7 @@ fn the_war_window_warns_of_the_rationing() {
     unsafe { std::env::set_var("BF_RULES", war_rules::ON) };
     let mut session = war_rules::at_war(war_rules::ON);
     let mut failures = Vec::new();
-    for (locale, support, warning, place, button, market) in [
+    for (locale, support, warning, place, button, market, [link, fronts]) in [
         (
             "pt-BR",
             "Apoio à guerra",
@@ -97,6 +97,7 @@ fn the_war_window_warns_of_the_rationing() {
             "Governo, aba Forças (G",
             "Abrir as forças",
             "O mercado entrega",
+            ["Ver as frentes", "Uma frente por país inimigo"],
         ),
         (
             "en",
@@ -105,6 +106,7 @@ fn the_war_window_warns_of_the_rationing() {
             "Government, Forces tab (G",
             "Open the forces",
             "The market delivers",
+            ["See the fronts", "One front per enemy country"],
         ),
     ] {
         // Little in the depot and a market that delivers half: rationed.
@@ -139,6 +141,25 @@ fn the_war_window_warns_of_the_rationing() {
         h.run_steps(4);
         if has(&h, warning) || !has(&h, market) {
             failures.push(format!("{locale}: the button does not open the forces tab"));
+        }
+        // And back: from the ammunition to the fronts, whose routes carry it, at the top.
+        match h.query_all_by_label(link).next() {
+            Some(b) => b.scroll_to_me(),
+            None => failures.push(format!("{locale}: no \"{link}\"")),
+        }
+        h.run_steps(8);
+        if let Some(b) = h.query_all_by_label(link).next() {
+            b.click();
+        }
+        h.run_steps(12);
+        let at = h
+            .query_all_by_label_contains(fronts)
+            .next()
+            .map(|n| n.rect());
+        if has(&h, market) || !at.is_some_and(|r| r.top() > 0.0 && r.bottom() < 540.0) {
+            failures.push(format!(
+                "{locale}: the link does not show the fronts: {at:?}"
+            ));
         }
         drop(h);
         let _ = std::fs::remove_dir_all(&user);

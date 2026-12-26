@@ -21,11 +21,13 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
 #[test]
 #[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
 fn the_war_rules_in_the_forces_tab() {
+    // With the routes to the fronts, which the ammunition's link leads to.
+    let rules = format!("{},supply_path", war_rules::ON);
     // SAFETY: the client takes its switches from `BF_RULES`; one thread.
-    unsafe { std::env::set_var("BF_RULES", war_rules::ON) };
+    unsafe { std::env::set_var("BF_RULES", &rules) };
     let user = std::env::temp_dir().join(format!("bf-shots-war-rules-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    let mut s = war_rules::at_war(war_rules::ON);
+    let mut s = war_rules::at_war(&rules);
     let (small, large) = (egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0));
     for (locale, size, name, mille) in [
         ("pt-BR", small, "pt-1280", 400),
@@ -55,6 +57,17 @@ fn the_war_rules_in_the_forces_tab() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, "forces", &format!("267-war-rules-{name}"));
+        let link = if locale == "en" {
+            "See the fronts"
+        } else {
+            "Ver as frentes"
+        };
+        h.get_by_label(link).scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, "forces", &format!("268-ammo-link-{name}"));
+        h.get_by_label(link).click();
+        settle(&mut h);
+        shot(&mut h, "forces", &format!("269-ammo-fronts-{name}"));
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };

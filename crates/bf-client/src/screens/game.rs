@@ -1413,6 +1413,13 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             state.government = None;
             state.research_open = true;
         }
+        if res.open_routes {
+            state.government = None;
+            state.war = Some(super::war::Window {
+                to_fronts: true,
+                ..Default::default()
+            });
+        }
         // "Renegotiate" in the debts tab: the negotiation table, in the Agendas, with the
         // revision on it.
         if let Some(draft) = res.renegotiate.clone() {
