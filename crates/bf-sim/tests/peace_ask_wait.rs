@@ -11,8 +11,8 @@ use bf_sim::game::Session;
 use bf_sim::treaty::{Clause, ClauseKind, Proposal, Side};
 use laplace_schelling::{Date, Fixed};
 
-/// Belgium's proposals of peace to France by `until`, at war since 1 January 1925.
-fn asked(wait: bool, until: Date) -> usize {
+/// Belgium at war with France since 1 January 1925.
+fn at_war(wait: bool) -> Session {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let rules = if wait {
         "war,crisis,forces,negotiation,ai_peace,peace_ask_wait"
@@ -45,11 +45,20 @@ fn asked(wait: bool, until: Date) -> usize {
         },
         since: (1925, 1, 1),
     });
-    let mut s = Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()));
-    s.sim.run_until(until);
+    Session::new(w, 1925, Date::new(1925, 1, 1), 2, Some(d.rules()))
+}
+
+/// Belgium's proposals of peace to France so far.
+fn proposals(s: &Session) -> usize {
     let t = &s.world().treaties.table;
     t.open.iter().filter(|p| p.from == "BEL").count()
         + t.closed.iter().filter(|p| p.from == "BEL").count()
+}
+
+fn asked(wait: bool, until: Date) -> usize {
+    let mut s = at_war(wait);
+    s.sim.run_until(until);
+    proposals(&s)
 }
 
 #[test]
@@ -62,4 +71,37 @@ fn the_first_proposal_waits_the_weeks_between_two() {
     assert_eq!(on, 0);
     // After the eight weeks of `ask_weeks`, it asks.
     assert!(asked(true, Date::new(1925, 4, 1)) > 0);
+}
+
+/// The day the war window tells (`support::may_propose_on`), read on any day of the wait, is the
+/// day the first proposal comes: Belgium wants out from the start.
+#[test]
+fn the_day_told_is_the_day_it_asks() {
+    let mut s = at_war(true);
+    // Past the first Monday: the support is there to read.
+    s.sim.run_until(Date::new(1925, 1, 8));
+    let bel = s.world().countries.iter().position(|(_, c)| c.tag == "BEL");
+    let bel = bel.expect("Belgium") as u16;
+    let mut told = Vec::new();
+    while proposals(&s) == 0 {
+        let today = s.clock().date;
+        assert!(today < Date::new(1925, 4, 1), "no proposal");
+        let asked = s
+            .world()
+            .war
+            .fighting
+            .support_of(bel)
+            .expect("at war")
+            .asked;
+        told.push(bf_sim::war::support::may_propose_on(today, asked, 8));
+        s.sim.step();
+    }
+    // The clock is on the day after the one that ran.
+    let came = Date::from_days(s.clock().date.to_days() - 1);
+    println!("told {:?}, came {came}", told.first());
+    assert!(told.len() > 40, "{} days read", told.len());
+    assert!(
+        told.iter().all(|t| *t == Some(came)),
+        "{told:?}, came {came}"
+    );
 }
