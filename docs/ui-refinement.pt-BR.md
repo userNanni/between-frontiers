@@ -195,26 +195,15 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
 ### Janela Guerra, aba Guerra
 
-- **As linhas de rótulo e valor esticadas.** Em 1600 de largura, "Em jogo … Pagamento",
-  "População sob o inimigo … 0 %" e as linhas da Frota têm o rótulo na margem esquerda e o valor
-  na direita, a mais de 900 px um do outro. Sugestão: largura máxima de leitura para as
-  `stat_row`, ou duas colunas de pares.
-- **Linhas vazias.** "Ocupados por nós: nenhum" e "Nossos, ocupados: nenhum" ocupam espaço sem
-  dizer nada. A barra da população sob o inimigo aparece a 0 % sem escala. Sugestão: com nada
-  ocupado, uma linha só ("Nenhum território ocupado") e a barra só quando houver gente sob o
-  inimigo.
-- **Nota de desenvolvimento à vista do jogador.** Na Frota: "O comando da frota (a missão por
-  zona) vem na próxima fatia; por ora a frota segue a regra acima." Sugestão: tirar da tela
-  quando o comando S1 entrar; até lá, dizer só a regra.
-- **O cartão da frente:**
-  - "Avanço na semana: parada em média (até 0,0 km num segmento)" repete o zero;
-  - "Baixas na semana 0 nós · 0 eles" e "Baixas do inimigo desde o início 0" ficam em linhas
-    separadas mesmo zeradas.
-
-  Sugestão: com a frente parada, "frente parada", e as baixas numa linha "semana / desde o
-  início".
-- **Número cru de regra.** "2ª geração · prontidão 459 de 1.000; passa à 3ª em 650 (faltam
-  191)". Sugestão: barra de progresso até a próxima geração, com os números na dica.
+- **Linhas esticadas (feito).** Os pares de rótulo e valor têm largura máxima de leitura (440).
+- **Linhas vazias (feito).** Com nada ocupado, uma linha só diz isso.
+- **Nota de desenvolvimento na Frota (feito).** O texto saiu da tela.
+- **O cartão da frente (feito).** Com a frente parada, "Frente parada nesta semana"; os números dos
+  dois lados ficam numa tabela "Nós / Eles".
+- **Número cru de regra (feito).** A geração do exército tem barra de progresso.
+- **Segmentos em até seis linhas de texto cada (feito).** Viraram uma tabela, com uma linha por
+  segmento: poder, baixas, avanço, homens por km, entrincheiramento, suprimento e o que foi tomado.
+  Os termos do poder, o passo do avanço, a linha cheia e a rota ficam na dica de cada número.
 
 ### Agendas, lista de decisões
 
@@ -228,27 +217,24 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
 ### Frentes (prints 410 a 413)
 
-- **Botões demais por frente.** Cada frente tem cinco botões em linha, e em 1280 quebram em duas.
+- **Botões demais por frente (feito: menu "⋯").** Cada frente tem cinco botões em linha, e em 1280 quebram em duas.
   Sugestão, que muda botão de lugar e pede decisão do dono: "Desenhar no mapa" e "Editar os
   estados" num só botão com menu, e "Apagar a frente…" num "⋯".
-- **Duas posturas, uma por aba.**
+- **Duas posturas, uma por aba (feito: com `fronts`, a aba Guerra só a lê e leva a Frentes).**
   - A aba Guerra tem "Postura: Segurar | Atacar" por inimigo (`SetPosture`).
   - A aba Frentes tem a postura por frente (`SetFrontPosture`).
 
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
   aba Guerra mostrava "Atacar" e as frentes, "manter".
-- **Objetivo de outro inimigo (print 416).** A lista do objetivo traz todo estado inimigo vizinho
-  da frente: a frente contra a Polônia oferece a Bucovina, da Romênia. Candidato: filtrar pelo
-  inimigo da frente ou dizer o país na linha.
+- **Objetivo de outro inimigo (print 416, feito).** A frente contra a Polônia também encosta na
+  Romênia e luta com as duas, então a lista do objetivo continua com a Bucovina: agora depois dos
+  estados da Polônia e com o país na linha, "Bucovina (Romênia)".
 
 ### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
 
-- **Texto corrido denso.** O cartão da frente ganha uma linha longa: as toneladas por semana, o
-  estado mais mal servido, a parte que chega, o gargalo e o caminho (mar e terra). Cada segmento
-  repete a rota em mais uma linha. Sugestão: um ícone de suprimento colorido pela parte que chega,
-  com o resto na dica; nos segmentos, só a porcentagem.
-- **A lista do transporte do exército** fica entre a Frota e as Frentes, longe da frente que ela
-  abastece. Sugestão: mostrá-la dentro do cartão da frente, ou numa aba de logística.
+- **Texto corrido denso (feito).** O cartão da frente diz a parte que chega ao estado mais mal
+  servido, com o resto na dica; nos segmentos, uma coluna com a porcentagem de cada lado.
+- **A lista do transporte do exército (feito)** vem logo depois das frentes.
 
 ### Pausado e rodando
 
