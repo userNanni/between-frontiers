@@ -1112,6 +1112,25 @@ fn foreign_capital(ui: &mut Ui, i18n: &I18n, f: &ForeignCapitalView) {
         let label = i18n.tr("gov-foreign-share-risk");
         Account::new(&label, &value, &tip).show(ui);
     }
+    if let Some(t) = &f.takings {
+        let value = i18n.tr_args(
+            "gov-foreign-takings-value",
+            &[
+                ("premium", arg(p(t.premium * 100.0, 1))),
+                ("year", arg(t.year.to_string())),
+            ],
+        );
+        let tip = i18n.tr_args(
+            "gov-tip-foreign-takings",
+            &[
+                ("year", arg(t.year.to_string())),
+                ("share", arg(p(t.share * 100.0, 0))),
+                ("half", arg(i18n.int(t.half_life))),
+            ],
+        );
+        let label = i18n.tr("gov-foreign-takings");
+        Account::new(&label, &value, &tip).show(ui);
+    }
     let value = state(f.local_payout);
     let (label, tip) = (
         i18n.tr("gov-foreign-local-payout"),

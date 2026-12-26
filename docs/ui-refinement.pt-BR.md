@@ -485,9 +485,11 @@ rolagem fica onde estava.
     freio perde a frase do teto de saída, que não vale mais, e fica só com o teto de entrada.
   - Com `host_share_risk`, uma linha diz quanto retorno ao ano um fundo de fora pede a mais para
     construir no país, pela parte de fora das fábricas daqui.
+  - Se o país já tomou fábricas de fora sem pagar, a linha seguinte diz o retorno a mais que isso
+    ainda custa e o ano da última vez; a dica diz a parte tomada e em quantos anos o peso cai à
+    metade. Aparece com ou sem `host_share_risk`, porque a regra vale nos dois casos.
 - **Falta:**
   - quanto saiu no mês pela diferença, e o g e o h do fundo do jogador (hoje não ficam no estado);
-  - o prêmio pelas expropriações passadas ao lado do risco pela parte de fora (é o mesmo termo);
   - no mapa ou no estado, onde o fundo do jogador acha o melhor lugar.
 
 ### Teto do orçamento e convocação pelo equipamento (OB1 A e B, print 262)
