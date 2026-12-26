@@ -745,7 +745,10 @@ impl Forces {
     /// Moves a share of each formation to the next generation it can equip, as far as `money`
     /// (the room left over the replacement weeks) pays for the equipment the newer generation
     /// needs beyond what the men bring. The moved elements keep their equipment and training;
-    /// what they lack is bought as replacement, over the following weeks.
+    /// what they lack is bought as replacement, over the following weeks. A generation that
+    /// enters a capped category (the infantry from lorries to armoured carriers) moves only as
+    /// far as `cap_room` has room.
+    #[allow(clippy::too_many_arguments)]
     fn modernize(
         &self,
         world: &GameWorld,
@@ -754,6 +757,7 @@ impl Forces {
         mut money: Fixed,
         prices: &[Fixed],
         mut class_room: Option<(Fixed, Fixed)>,
+        cap_room: &mut super::arms::CapRoom,
     ) {
         let mil = &self.military;
         let per_week = Fixed::from_ratio(1, 52 * i64::from(self.peace.modernize_years.max(1)));
@@ -797,6 +801,13 @@ impl Forces {
             let mut moved = f.elements * per_week;
             if unit_cost.is_positive() {
                 moved = moved.min(money / unit_cost);
+            }
+            let (was, will) = (
+                super::ai_orders::category_at(mil, f.unit, Some(f.generation)),
+                super::ai_orders::category_at(mil, f.unit, Some(next as u8)),
+            );
+            if was != will {
+                moved = cap_room.take(will, moved);
             }
             // A newer generation on another class of mobility (the mechanized infantry from
             // lorries to tracks) moves only as far as the composition's target of that class
@@ -1070,6 +1081,15 @@ impl Forces {
         {
             super::arms::cut_orders(arms, mil, world, ci, &s.tag, &mut c);
         }
+        // What the caps by type leave for the conversions and the modernization of any country
+        // (`Switches::caps_bind_conversions`); those under way stop at a cap that came into force.
+        let mut cap_room = match (&self.arms, world.countries.iter().nth(ci)) {
+            (Some(arms), Some((_, s))) => {
+                super::arms::CapRoom::of(arms, mil, world, ci, &s.tag, &c)
+            }
+            _ => super::arms::CapRoom::default(),
+        };
+        cap_room.cut_conversions(mil, &mut conversions);
         // The reserve by cohort (item 9), with the switch on: the country's, or made the first
         // week from its reserve of 1925, the same men in all.
         let tag = world
@@ -1359,6 +1379,7 @@ impl Forces {
                 &c,
                 world.war.composition.fixed_of(ci as u16),
                 &newest,
+                &mut cap_room,
                 &mut conversions,
             );
         }
@@ -1671,7 +1692,15 @@ impl Forces {
                         (all.mul_ratio(i64::from(tt), 1000) - t).max(Fixed::ZERO),
                     ))
                 });
-            self.modernize(world, ci, &mut c, spare * weeks, &m.price, class_room);
+            self.modernize(
+                world,
+                ci,
+                &mut c,
+                spare * weeks,
+                &m.price,
+                class_room,
+                &mut cap_room,
+            );
         }
         let (mut orders, mut repair) = needs(&c);
         for o in &c.queue {

@@ -14,6 +14,7 @@ population-subtitle = { $country }, as of { $month }
 population-month = { $month } { $year }
 population-pyramid = Age pyramid
 population-whole-country = Whole country
+population-whole-empire = Whole country, colonies included
 population-no-sexes = Each age group covers men and women.
 population-rates = Rates
 population-rates-metropole = Rates: metropole

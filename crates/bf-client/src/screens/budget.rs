@@ -92,6 +92,21 @@ pub fn of_gdp(i18n: &I18n, yearly: f64, gdp: f64) -> String {
     }
 }
 
+/// What the screen's shares of GDP are taken over, in a country with colonies: the bar shows the
+/// metropole's GDP alone, and the treasury answers for both.
+pub fn gdp_base(cx: &TabContext<'_>, gdp: f64) -> Option<String> {
+    let colonies = cx
+        .world
+        .and_then(|w| w.countries.iter().find(|c| c.tag() == cx.tag))
+        .is_some_and(crate::world::Country::has_colonies);
+    (colonies && gdp > 0.0).then(|| {
+        cx.i18n.tr_args(
+            "gov-gdp-with-colonies",
+            &[("gdp", arg(money(cx.i18n, gdp)))],
+        )
+    })
+}
+
 /// The four figures the tab is about, above what scrolls: revenue, spending, the balance and the
 /// cash, each with the sum behind it on hover.
 pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
@@ -168,6 +183,9 @@ pub fn head(ui: &mut Ui, cx: &mut TabContext<'_>) {
     ];
     ui.spacing_mut().item_spacing.y = space::XS;
     bf_ui_kit::small(ui, &i18n.tr("gov-budget-basis"));
+    if let Some(base) = gdp_base(cx, gdp) {
+        bf_ui_kit::small(ui, &base);
+    }
     bf_ui_kit::gap(ui, space::XS);
     let band = ui.scope(|ui| {
         ui.spacing_mut().item_spacing.x = space::LG;

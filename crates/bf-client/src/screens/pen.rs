@@ -258,30 +258,9 @@ pub fn bar_size() -> Vec2 {
     )
 }
 
-/// Where the toolbar goes: at the bottom, centred in what the HUD's panels leave free there.
-/// With no room for it, centred on the screen, over them.
-pub fn bar_place(screen: Rect, panels: impl IntoIterator<Item = Rect>) -> Rect {
-    let size = bar_size();
-    let margin = crate::hud::GAP;
-    let y = screen.bottom() - margin - size.y;
-    let (mut left, mut right) = (screen.left() + margin, screen.right() - margin);
-    for r in panels {
-        if r.bottom() <= y || r.top() >= y + size.y {
-            continue;
-        }
-        if r.center().x < screen.center().x {
-            left = left.max(r.right() + margin);
-        } else {
-            right = right.min(r.left() - margin);
-        }
-    }
-    let half = size.x / 2.0;
-    let x = if right - left >= size.x {
-        screen.center().x.clamp(left + half, right - half)
-    } else {
-        screen.center().x
-    };
-    Rect::from_min_size(Pos2::new(x - half, y), size)
+/// Where the toolbar goes: see [`crate::hud::at_foot`].
+pub fn bar_place(screen: Rect, panels: &[Rect]) -> Rect {
+    crate::hud::at_foot(screen, bar_size(), panels)
 }
 
 /// The toolbar in `rect`.
@@ -417,10 +396,10 @@ mod tests {
         let lens = Rect::from_min_size(Pos2::new(12.0, 668.0), Vec2::new(248.0, 40.0));
         let country = Rect::from_min_size(Pos2::new(888.0, 80.0), Vec2::new(380.0, 620.0));
         let top = Rect::from_min_size(Pos2::new(12.0, 12.0), Vec2::new(800.0, 110.0));
-        let r = bar_place(screen, [lens, country, top]);
+        let r = bar_place(screen, &[lens, country, top]);
         assert!(!r.intersects(lens) && !r.intersects(country), "{r:?}");
         assert!(screen.contains_rect(r));
         // Nothing beside it: the middle of the screen.
-        assert_eq!(bar_place(screen, [top]).center().x, 640.0);
+        assert_eq!(bar_place(screen, &[top]).center().x, 640.0);
     }
 }

@@ -97,6 +97,10 @@ fn choosing_and_the_menu() {
         h.event(Event::PointerMoved(at));
         settle(&mut h);
         shot(&mut h, THEME, &format!("492-zone-{name}"));
+        // The whole table: its papers lie over the light.
+        zoom(&mut h, egui::pos2(4096.0, 2051.0), 0.0);
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("495-zone-table-{name}"));
         h.key_press(Key::Escape);
         h.run_steps(4);
         h.key_press(Key::Escape);

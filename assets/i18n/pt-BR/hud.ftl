@@ -51,6 +51,7 @@ tile-taxes = Impostos
 tile-taxes-tip = Impostos da última semana, num ano nesse ritmo, sobre o PIB do ano passado.
 tile-debt = Dívida pública
 tile-debt-tip = A dívida pública em títulos e com o banco central, sobre o PIB do ano passado. O que se deve a outros governos fica à parte.
+tile-gdp-with-colonies = O PIB do ano passado conta também as colônias.
 tile-debt-total = { $amount } · { $gdp } do PIB do ano passado
 tile-debt-interest = Juros num ano
 tile-inflation = Inflação

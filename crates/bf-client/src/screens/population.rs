@@ -107,6 +107,21 @@ fn month(i18n: &I18n, (year, month): (i32, u8)) -> String {
     )
 }
 
+/// The figures of the whole country add its colonies, which the bar above keeps apart: said by
+/// name where there are any.
+fn whole_country(i18n: &I18n, world: &World, view: &PopulationView) -> String {
+    let colonies = world
+        .countries
+        .iter()
+        .find(|c| c.tag() == view.tag)
+        .is_some_and(crate::world::Country::has_colonies);
+    i18n.tr(if colonies {
+        "population-whole-empire"
+    } else {
+        "population-whole-country"
+    })
+}
+
 fn state_name(i18n: &I18n, world: &World, state: u16) -> String {
     world
         .states
@@ -134,7 +149,7 @@ fn pyramid_section(
     }
     let steps = states.len() + 1;
     let name = match at {
-        0 => i18n.tr("population-whole-country"),
+        0 => whole_country(i18n, world, view),
         i => state_name(i18n, world, states[i - 1].0),
     };
     ui.horizontal(|ui| {
@@ -224,7 +239,7 @@ fn level_legend(ui: &mut Ui, i18n: &I18n) {
 /// the share of their ages, mean years, and jobs waiting for graduates.
 fn schooling_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView, scope: Scope) {
     let (place, s) = match scope.0 {
-        None => (i18n.tr("population-whole-country"), view.schooling.as_ref()),
+        None => (whole_country(i18n, world, view), view.schooling.as_ref()),
         Some(st) => (
             state_name(i18n, world, st),
             view.state_schooling
@@ -314,7 +329,7 @@ fn schooling_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
 /// the pyramid shows, with their share and people.
 fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView, scope: Scope) {
     let (place, lines): (String, &[CommunityLine]) = match scope.0 {
-        None => (i18n.tr("population-whole-country"), &view.communities),
+        None => (whole_country(i18n, world, view), &view.communities),
         Some(s) => (
             state_name(i18n, world, s),
             view.state_communities
@@ -426,7 +441,7 @@ fn community_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationV
 /// Children per woman of each profession, of the country or of the state the pyramid shows.
 fn class_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView, scope: Scope) {
     let (place, lines): (String, &[ClassTfr]) = match scope.0 {
-        None => (i18n.tr("population-whole-country"), &view.classes),
+        None => (whole_country(i18n, world, view), &view.classes),
         Some(s) => (
             state_name(i18n, world, s),
             view.state_classes
@@ -513,7 +528,7 @@ fn class_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView,
 /// of the country or of the state the pyramid shows.
 fn household_section(ui: &mut Ui, i18n: &I18n, world: &World, view: &PopulationView, scope: Scope) {
     let (place, lines): (String, &[HouseholdLine]) = match scope.0 {
-        None => (i18n.tr("population-whole-country"), &view.households),
+        None => (whole_country(i18n, world, view), &view.households),
         Some(s) => (
             state_name(i18n, world, s),
             view.state_households

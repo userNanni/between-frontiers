@@ -206,7 +206,8 @@ pub struct Response {
     pub clear: bool,
 }
 
-/// Draws the lens over `map_rect` and the route panel over `screen`.
+/// Draws the lens over `map_rect`, with the card of a strait kept inside `screen`, and returns the
+/// route asked for, for `route_panel`.
 pub fn show(
     ui: &mut Ui,
     map_rect: Rect,
@@ -214,8 +215,7 @@ pub fn show(
     src: &Sources<'_>,
     view: &mut SeaView,
     routes: &mut TradeRoutes,
-) -> Response {
-    let mut out = Response::default();
+) -> Option<Route> {
     let layer = src.layer;
     let cam = src.camera;
     let to_screen = |t: Pos2| cam.to_screen(map_rect, t);
@@ -384,8 +384,7 @@ pub fn show(
             });
     }
 
-    route_panel(ui, screen, src, view, route.as_ref(), &mut out);
-    out
+    route
 }
 
 /// How many pairs of countries the tip of a stretch names.
@@ -476,29 +475,25 @@ fn trade(
 }
 
 /// The route asked for, its length and the passages on the way, each with a switch that closes
-/// it in the preview.
-fn route_panel(
+/// it in the preview. At the foot of `screen`, clear of the HUD's `panels`, and over all that lies
+/// on the map.
+pub fn route_panel(
     ui: &mut Ui,
     screen: Rect,
+    panels: &[Rect],
     src: &Sources<'_>,
     view: &mut SeaView,
     route: Option<&Route>,
-    out: &mut Response,
-) {
+) -> Response {
+    let mut out = Response::default();
     let i18n = src.i18n;
     if view.from.is_none() && view.no_port.is_none() {
-        return;
+        return out;
     }
     let id = egui::Id::NULL.with("bf-sea-route");
     let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(160.0);
     let width = 420.0f32.min(screen.width() - 2.0 * space::LG);
-    let rect = Rect::from_min_size(
-        Pos2::new(
-            screen.center().x - width / 2.0,
-            screen.bottom() - space::LG - height,
-        ),
-        Vec2::new(width, height),
-    );
+    let rect = crate::hud::at_foot(screen, Vec2::new(width, height), panels);
     keys::cover(ui, rect);
     super::frame(ui, rect, "sea-route");
     ui.interact(rect, id.with("block"), Sense::click_and_drag());
@@ -605,4 +600,5 @@ fn route_panel(
     let used = ui.min_rect().bottom() - top + space::LG * 2.0;
     ui.ctx()
         .data_mut(|d| d.insert_temp(id, used.min(screen.height() * 0.6)));
+    out
 }
