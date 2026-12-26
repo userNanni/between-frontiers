@@ -58,7 +58,9 @@ fn a_save_keeps_the_shares() {
     let back = decode_world(&encode_world(&w, None).unwrap()).unwrap();
     assert_eq!(back.shares, w.shares);
     // A version 87 save lacks the field; the shares start again.
-    let w = run("", Date::new(1925, 1, 9));
+    let mut w = run("", Date::new(1925, 1, 9));
+    // What is kept only to be shown (110) is not empty: the armies of January.
+    w.records = Default::default();
     let mut b = encode_world(&w, None).unwrap();
     // The empty pace of the tractor (100), monuments (99), land of the farms (98), custom of small families (97), rivalry (96), training (95), land's pay (94), rearmament (93), tension (92), claim memory (91), remainders (90), mood (89) and shares (88).
     assert_eq!(std::array::from_fn(|_| b.pop()), [Some(0); 13]);

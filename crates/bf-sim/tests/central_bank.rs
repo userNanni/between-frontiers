@@ -54,7 +54,10 @@ fn off_no_bank_has_a_cause() {
         assert_eq!(m.money.bank, CentralBank::Historical);
     }
     // The variant is the enum's last: a world of version 101 reads as it was written.
-    let saved = encode_world(s.world(), None).unwrap();
+    let mut w = s.world().clone();
+    // What is kept only to be shown (110) is not empty: the armies of January.
+    w.records = Default::default();
+    let saved = encode_world(&w, None).unwrap();
     let mut old = saved.clone();
     old[4..8].copy_from_slice(&101u32.to_le_bytes());
     let back = decode_world(&old).unwrap();

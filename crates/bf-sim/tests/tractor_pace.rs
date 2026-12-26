@@ -164,7 +164,9 @@ fn a_save_keeps_the_quotas() {
     assert_eq!(back.tractors, w.tractors);
     assert_eq!(hash_of(&back), hash_of(&w));
     // A version 99 save lacks the field.
-    let w = run("", Date::new(1925, 1, 9));
+    let mut w = run("", Date::new(1925, 1, 9));
+    // What is kept only to be shown (110) is not empty: the armies of January.
+    w.records = Default::default();
     assert!(w.tractors.is_empty());
     let mut b = encode_world(&w, None).unwrap();
     // The field, and the folders of the government after it (101, five bytes).

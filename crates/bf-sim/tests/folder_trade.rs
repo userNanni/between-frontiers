@@ -335,6 +335,8 @@ fn the_folders_survive_a_save() {
     );
     // A save of version 100, a year into the game, ends before the folders' five empty parts.
     w.delegation = Default::default();
+    // Nor does it have what is kept only to be shown (110).
+    w.records = Default::default();
     let new = encode_world(&w, None).unwrap();
     let mut old = new.clone();
     assert_eq!(old[old.len() - 5..], [0; 5]);
