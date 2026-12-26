@@ -763,6 +763,15 @@ fn summary(
     ];
     for (key, value) in lines {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+        // The parts of the total, when it has more than one: the lines below on the army in
+        // peace are of the first alone.
+        if key == "forces-men" && f.men_by.len() > 1 {
+            let part = |(p, x): &(crate::forces_view::MenOf, i64)| {
+                format!("{} {}", i18n.tr(p.key()), n(*x))
+            };
+            let parts: Vec<String> = f.men_by.iter().map(part).collect();
+            bf_ui_kit::small(ui, &parts.join(" · "));
+        }
     }
     let state = if f.mobilized {
         i18n.tr_args(
@@ -1128,16 +1137,16 @@ fn depot(
 
 /// The men in uniform by the trade they left (`call_up_from_all`).
 fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
-    let mut rows: Vec<(String, i64)> = c
+    let mut rows: Vec<(String, i64, Option<f64>)> = c
         .trades
         .iter()
-        .map(|&(i, n)| {
+        .map(|&(i, n, share)| {
             let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
-            (i18n.tr(&format!("profession-{key}")), n)
+            (i18n.tr(&format!("profession-{key}")), n, Some(share))
         })
         .collect();
-    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded));
-    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies));
+    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded, None));
+    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies, None));
     rows.retain(|r| r.1 > 0);
     if rows.is_empty() {
         return;
@@ -1153,8 +1162,13 @@ fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
         None => i18n.tr("forces-came-from-unsettled"),
     };
     bf_ui_kit::small(ui, &settled);
-    for (name, n) in rows {
-        bf_ui_kit::stat_row(ui, &name, &i18n.int(n));
+    for (name, n, share) in rows {
+        let men = i18n.int(n);
+        let value = match share {
+            Some(s) => format!("{men} ({})", crate::text::share_text(i18n, s, 1)),
+            None => men,
+        };
+        bf_ui_kit::stat_row(ui, &name, &value);
     }
     if !c.trades.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("forces-came-from-note"));
