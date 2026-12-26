@@ -3545,6 +3545,10 @@ pub struct Switches {
     /// agreement whose every clause passed its end leaves the list. Needs `treaties_in_force`.
     /// Off: they last until someone denounces them.
     pub treaty_terms: bool,
+    /// The treaties already signed when the game starts and not yet in force enter on their date
+    /// (`treaty::Agreement::entering`, docs/treaties.pt-BR.md, "Assinado antes de 1925"): of the
+    /// scenario, the Nine-Power Treaty. Needs `treaties_in_force`. Off: they never enter.
+    pub signed_treaties_enter: bool,
     /// NU1, the umbrella by the war's direction (`war::balance`, docs/war.pt-BR.md, "O
     /// guarda-chuva e a direção da guerra"): in the war a country declares, or the crisis where
     /// it demands, the bomb of an ally that only defends it does not count in the balance; only
@@ -3820,6 +3824,7 @@ impl Switches {
         "self_rule_literacy",
         "shadow_ai",
         "shop_staff_by_census",
+        "signed_treaties_enter",
         "small_market_wage_floor",
         "split_nontradeables",
         "split_state_buyers",
@@ -4081,6 +4086,7 @@ impl Switches {
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
             "treaty_terms" => self.treaty_terms = true,
+            "signed_treaties_enter" => self.signed_treaties_enter = true,
             "umbrella_direction" => self.umbrella_direction = true,
             "union_services" => self.union_services = true,
             "war" => self.war = true,
@@ -4615,7 +4621,11 @@ pub fn schedule_with_diag(
                     end_years,
                 });
             }
-            if switches.clause_tests || switches.reputation || switches.treaty_terms {
+            if switches.clause_tests
+                || switches.reputation
+                || switches.treaty_terms
+                || switches.signed_treaties_enter
+            {
                 s.add(crate::treaty_system::TreatyMonth {
                     setup,
                     tests: switches.clause_tests,
