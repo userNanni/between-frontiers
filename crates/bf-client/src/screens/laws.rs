@@ -47,6 +47,15 @@ pub fn has_group(cx: &TabContext<'_>, key: &str) -> bool {
         .is_some_and(|view| (0..view.group_count()).any(|g| view.group_key(g) == key))
 }
 
+/// The movement for the insurance of the deposits: the level of the households' confidence at and
+/// below which it grows, and its support, per mille. `None` without the law or the campaign.
+pub fn deposit_movement(cx: &TabContext<'_>) -> Option<(i32, u16)> {
+    let view = Catalogue::shared()?.country(cx.tag, cx.snap.laws.as_deref())?;
+    let fear = bf_sim::politics::indicator_index("bank_fear")?;
+    let (_, bound, support) = view.movement_for("deposit_insurance", fear)?;
+    Some((-bound, support))
+}
+
 /// Picks the law group `key` for the next time the tab shows.
 pub fn open_group(ctx: &egui::Context, cx: &TabContext<'_>, key: &str) {
     let Some(view) = Catalogue::shared().and_then(|c| c.country(cx.tag, cx.snap.laws.as_deref()))

@@ -725,9 +725,10 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   simulação não guarda a série deles; guardá-la muda o save.
 - **Seguro de depósitos como escolha (C3a).** Com `banking_law`, a lei entra na tela de leis,
   grupo Bancos, na categoria Economia, e o jogador a muda como as outras. A tela do dinheiro
-  mostra o estado (sim/não), com o link "Ver a lei do seguro" embaixo. Falta, para a rodada final:
-  - o movimento pela garantia e a pressão dele perto da confiança das famílias;
-  - o custo da garantia, quando a regra tiver um (hoje não tem).
+  mostra o estado (sim/não), com o link "Ver a lei do seguro" embaixo. Sem o seguro, a linha seguinte dá o apoio ao
+  movimento pela garantia, e a dica diz em que nível da confiança das famílias ele cresce. A descrição do movimento
+  falava em falta de trabalho; agora fala do medo pelos bancos, que é a causa na regra. **Falta** o custo da
+  garantia, quando a regra tiver um (hoje não tem).
 - **Feito no lote 5. Os medidores da confiança.** A barra sai do zero e tem marcas onde a palavra
   muda. O pânico é o limite da regra (`run_at`, −600, onde os bancos quebram e a corrida abre), e não
   mais −500; o medo é qualquer nível abaixo de zero. As marcas de +200 e +600 seguem sendo escolha da
@@ -756,7 +757,7 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   "Abrir Obras" fica para quando a lista das pastas não aparece.
   **Falta:** a coluna das alavancas ainda é a mais longa; no fim da rolagem, em tela baixa, a da esquerda acaba antes.
 - **Nível de mobilização (`mobilization_levels`).** A escolha fica na aba Forças, e a entrada das Agendas só aponta para
-  ela. Falta: o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a munição de
-  combate), e o número certo pede um valor vindo da simulação; e a tabela não diz quanto poder cada nível acrescenta,
-  só homens, custo e teto. A tela também não diz a folga da regra: até um décimo acima do nível, ninguém volta para
-  casa (o aviso da volta só aparece acima dela).
+  ela. A tabela compara o poder em terra de cada nível com o do exército em serviço (`war::levels::power_at`, a mesma
+  conta com que a IA escolhe o nível), e a tela diz quando a folga da regra segura todos em armas (até um décimo acima
+  do nível). **Falta:** o custo por ano é uma estimativa da tela (homens do nível como infantaria equipada, sem a
+  munição de combate), e o número certo pede um valor vindo da simulação.

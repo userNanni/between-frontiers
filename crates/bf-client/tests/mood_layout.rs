@@ -109,6 +109,9 @@ fn the_mood_opens_and_fits() {
         if has(&h, "Ver a lei do seguro") || has(&h, "See the insurance law") {
             failures.push(format!("{locale}: a link to a law that is not there"));
         }
+        if has(&h, "Movimento pela garantia") || has(&h, "Movement for the guarantee") {
+            failures.push(format!("{locale}: a movement for a law that is not there"));
+        }
         if !click(&mut h, head) || !has(&h, chart) {
             failures.push(format!("{locale}: no chart after the click"));
         }

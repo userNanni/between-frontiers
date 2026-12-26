@@ -71,7 +71,8 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         // The insurance of the deposits is a law of its own with `banking_law`.
         let banking = bf_sim::politics::BANKING_GROUP;
         let law = super::laws::has_group(cx, banking);
-        if confidence(ui, cx.i18n, c, law) {
+        let movement = super::laws::deposit_movement(cx);
+        if confidence(ui, cx.i18n, c, law, movement) {
             super::laws::open_group(ui.ctx(), cx, banking);
             *cx.goto = Some(super::government::Tab::Laws);
         }
@@ -637,8 +638,15 @@ fn pair(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
 
 /// The confidence of the country's market: what each group feels and what shields it beside the
 /// effects in force, then the month's reading behind them. Read only: with `law`, the deposit
-/// insurance has a link to the law that sets it; true when pressed.
-fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, law: bool) -> bool {
+/// insurance has a link to the law that sets it; true when pressed. `movement`: the one that asks
+/// for that law ([`super::laws::deposit_movement`]).
+fn confidence(
+    ui: &mut Ui,
+    i18n: &I18n,
+    c: &ConfidenceView,
+    law: bool,
+    movement: Option<(i32, u16)>,
+) -> bool {
     let signed = |x: i32| {
         if x > 0 {
             format!("+{}", i18n.int(i64::from(x)))
@@ -662,7 +670,7 @@ fn confidence(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView, law: bool) -> bool {
     let mut open = false;
     pair(
         ui,
-        |ui| open = confidence_levels(ui, i18n, c, &signed, law),
+        |ui| open = confidence_levels(ui, i18n, c, &signed, law, movement),
         |ui| confidence_effects(ui, i18n, c),
     );
     confidence_reading(ui, i18n, c);
@@ -676,6 +684,7 @@ fn confidence_levels(
     c: &ConfidenceView,
     signed: &dyn Fn(i32) -> String,
     law: bool,
+    movement: Option<(i32, u16)>,
 ) -> bool {
     let p = |x: f64, d: usize| pct(i18n, x, d);
     let rows = [
@@ -771,6 +780,14 @@ fn confidence_levels(
         let b = bf_ui_kit::link(ui, &i18n.tr("conf-insured-law"));
         b.clicked() || keys::single(ui, "gov.link.banking", 'G', b.rect)
     };
+    // Who asks for the law while it is not in force.
+    if let Some((grows_at, support)) = movement.filter(|_| !c.insured) {
+        let share = crate::text::pct_read(i18n, f64::from(support) / 10.0);
+        let value = i18n.tr_args("conf-movement-value", &[("share", arg(share))]);
+        let label = i18n.tr("conf-movement");
+        let tip = i18n.tr_args("conf-tip-movement", &[("level", arg(signed(grows_at)))]);
+        Account::new(&label, &value, &tip).show(ui);
+    }
     let value = yes_no(c.lender);
     let (label, tip) = (i18n.tr("conf-lender"), i18n.tr("conf-tip-lender"));
     Account::new(&label, &value, &tip).show(ui);

@@ -158,6 +158,11 @@ pub struct LevelStep {
     /// At this level some of those under arms today would go home: they pass its share of the
     /// reserve by over a tenth, as in the step 3 of `war::system`.
     pub returns: bool,
+    /// Those under arms today pass the level's share by a tenth or less: they all stay.
+    pub slack: bool,
+    /// The land power with the level's reserve under arms (`war::levels::power_at`), per cent of
+    /// that of the army in service (level 0); `None` when the army in service has none.
+    pub power: Option<f64>,
 }
 
 impl LevelsView {
@@ -179,6 +184,7 @@ fn levels_view(
     world: &GameWorld,
     military: &Military,
     peace: &PeaceRules,
+    cat: &Catalogue,
     ci: usize,
     per_man: Option<f64>,
     room: Option<&CallUpRoom>,
@@ -188,15 +194,31 @@ fn levels_view(
     let me = ci as u16;
     let called = bf_sim::war::levels::called_men(military, c);
     let most = room.map_or(u64::MAX, |r| called.saturating_add(r.left()));
+    // The power reads neither the wars nor the relations, which only the choice of a level does.
+    let setup = bf_sim::war::levels::LevelSetup {
+        rule,
+        mil: military,
+        peace,
+        cat,
+        infantry: military.unit("infantry"),
+        colonial: None,
+        relations: None,
+        communities: None,
+    };
+    let power = |l| bf_sim::war::levels::power_at(&setup, world, ci, l).to_f64_lossy();
+    let service = power(0);
     let steps: Vec<LevelStep> = (0..=rule.top())
         .map(|l| {
             let goal = rule.target(l, called, c.reserve);
             let men = goal.min(most) as i64;
+            let returns = l < rule.top() && called > goal + goal / 10;
             LevelStep {
                 men,
                 cost_year: per_man.map(|x| x * men as f64),
                 war_cap: rule.war_cap(l),
-                returns: l < rule.top() && called > goal + goal / 10,
+                returns,
+                slack: l < rule.top() && called > goal && !returns,
+                power: (service > 0.0).then(|| power(l) / service * 100.0),
             }
         })
         .collect();
@@ -1102,7 +1124,7 @@ pub fn read(
     let room = bf_sim::war::call_up_reading(world, military, peace, ci);
     Some(ForcesView {
         month: (date.year, date.month),
-        levels: levels_view(world, military, peace, ci, per_man, room.as_ref()),
+        levels: levels_view(world, military, peace, cat, ci, per_man, room.as_ref()),
         composition,
         orders,
         stock: stock(c),

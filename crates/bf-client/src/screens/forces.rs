@@ -814,12 +814,17 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
     bf_ui_kit::gap(ui, space::MD);
     bf_ui_kit::heading(ui, &i18n.tr("levels-title"));
     egui::Grid::new("forces-levels")
-        .num_columns(if capped { 4 } else { 3 })
+        .num_columns(if capped { 5 } else { 4 })
         .spacing(egui::vec2(space::LG, space::XS))
         .striped(true)
         .show(ui, |ui| {
             let cap = capped.then_some("levels-col-cap");
-            let heads = ["levels-col-level", "levels-col-men", "levels-col-cost"];
+            let heads = [
+                "levels-col-level",
+                "levels-col-men",
+                "levels-col-power",
+                "levels-col-cost",
+            ];
             for key in heads.into_iter().chain(cap) {
                 ui.strong(i18n.tr(key));
             }
@@ -832,6 +837,8 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
                     ui.label(label);
                 }
                 number(ui, i18n.int(s.men));
+                let power = s.power.map(|p| crate::text::pct_read(i18n, p.round()));
+                number(ui, power.unwrap_or_else(|| "—".into()));
                 let cost = s.cost_year.map(|c| money(i18n, c));
                 number(ui, cost.unwrap_or_else(|| "—".into()));
                 if capped {
@@ -848,6 +855,9 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
             }
         });
     bf_ui_kit::small(ui, &i18n.tr("levels-note"));
+    if l.steps.iter().any(|s| s.power.is_some()) {
+        bf_ui_kit::small(ui, &i18n.tr("levels-note-power"));
+    }
     if l.capped {
         bf_ui_kit::small(ui, &i18n.tr("levels-capped"));
     }
@@ -887,6 +897,12 @@ fn levels(ui: &mut Ui, cx: &mut TabContext<'_>, f: &ForcesView) {
             None => i18n.tr("levels-down"),
         };
         bf_ui_kit::small(ui, &text);
+    } else {
+        // In the first week of a mobilization the level is still to come.
+        let level = draft.map(|d| d.level).or(l.now);
+        if level.is_some_and(|k| l.steps[usize::from(k)].slack) {
+            bf_ui_kit::small(ui, &i18n.tr("levels-slack"));
+        }
     }
     if let Some(d) = draft {
         if d.level >= l.suspends_from && now < l.suspends_from {
