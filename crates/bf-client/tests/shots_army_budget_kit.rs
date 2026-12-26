@@ -89,6 +89,10 @@ fn army_budget_and_kit() {
         let first = kit.first().is_some_and(|(k, _)| k == g);
         *q *= Fixed::from_ratio(1, if first { 4 } else { 2 });
     }
+    // Two weeks on, the state buys for the depot it now has.
+    for _ in 0..14 {
+        s.sim.step();
+    }
     let short = bf_sim::war::system::kit_short(s.world(), &mil, &peace, me);
     assert!(!short.is_empty(), "the depot was cut below the reserve");
     shots_of(&s, &mil, &peace, me, &tag, &user, "short-");

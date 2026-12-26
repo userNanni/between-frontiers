@@ -102,9 +102,8 @@ pub struct ForcesView {
     /// OB1 B (`call_up_by_kit`): the reservists the depot equips as infantry (`None` when the
     /// infantry needs no equipment) and the reserve; `None` off.
     pub kit: Option<(Option<u64>, u64)>,
-    /// OB1 B: the goods of the equipment short of the reserve, with the reservists each reaches,
-    /// the shortest first.
-    pub kit_short: Vec<(u16, u64)>,
+    /// OB1 B: the goods of the equipment short of the reserve, the shortest first.
+    pub kit_short: Vec<bf_sim::war::system::KitShort>,
     /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
     /// ceiling and the ammunition last; `None` off.
     pub depot_cap: Option<Vec<DepotRow>>,

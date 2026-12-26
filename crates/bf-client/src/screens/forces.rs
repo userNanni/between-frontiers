@@ -783,10 +783,22 @@ fn summary(
     if let Some((equipped, reserve)) = f.kit {
         kit(ui, i18n, equipped, reserve);
         if !f.kit_short.is_empty() {
-            let good = |&(g, men): &(u16, u64)| {
-                let men = i18n.int(i64::try_from(men).unwrap_or(i64::MAX));
-                let good = arg(good_name(i18n, cat, g));
-                i18n.tr_args("forces-kit-good", &[("good", good), ("men", arg(men))])
+            let good = |x: &bf_sim::war::system::KitShort| {
+                let men = i18n.int(i64::try_from(x.men).unwrap_or(i64::MAX));
+                let week = i18n.int(x.week.abs());
+                let sign = match x.week {
+                    0 => "",
+                    1.. => "+",
+                    _ => "−",
+                };
+                i18n.tr_args(
+                    "forces-kit-good",
+                    &[
+                        ("good", arg(good_name(i18n, cat, x.good))),
+                        ("men", arg(men)),
+                        ("week", arg(format!("{sign}{week}"))),
+                    ],
+                )
             };
             let goods: Vec<String> = f.kit_short.iter().map(good).collect();
             let goods = [("goods", arg(goods.join(" · ")))];

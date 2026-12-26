@@ -494,10 +494,11 @@ rolagem fica onde estava.
     o teto.
   - Com `call_up_by_kit`, uma linha diz para quantos reservistas o depósito tem arma, contra a
     reserva. Quando não dá para todos, outra diz quais bens faltam e para quantos homens dá cada
-    um, do mais curto para o mais folgado.
+    um, do mais curto para o mais folgado, e quantos homens a mais (ou a menos) a semana que vem
+    equipa: a compra para o depósito, com a entrega do mercado na última semana, menos o desgaste.
 - **Falta:**
   - o teto é lido com os preços e a folha desta semana; o de janeiro pode sair diferente;
-  - na convocação, quanto o depósito ganha por semana de cada bem que falta.
+  - o ganho por semana do depósito não desconta o que as formações com falta tiram dele.
 
 ### Falta de braços no estado (EW1, print 263)
 

@@ -3313,21 +3313,56 @@ pub fn kit_reading(
     Some((kit_men(&spec.equipment, &c.depot, spec.men), c.reserve))
 }
 
-/// The goods of the infantry's equipment that do not reach the whole reserve, each with the
-/// reservists the depot's stock of it alone would equip, the shortest first: the first is
-/// [`kit_reading`]'s count. Empty with the switch off. For the screen; the tick does not call it.
+/// OB1 B: a good of the infantry's equipment the depot does not hold for the whole reserve.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KitShort {
+    pub good: u16,
+    /// The reservists the depot's stock of it alone would equip.
+    pub men: u64,
+    /// The men it equips more (or fewer) after the coming week, if the market delivers what it
+    /// delivered in the last one: the purchases for the depot less the wear, before the
+    /// formations that lack equipment draw on it.
+    pub week: i64,
+}
+
+/// The goods of the infantry's equipment that do not reach the whole reserve, the shortest
+/// first: the first is [`kit_reading`]'s count. Empty with the switch off. For the screen; the
+/// tick does not call it.
 pub fn kit_short(
     world: &GameWorld,
     mil: &Military,
     peace: &PeaceRules,
     ci: usize,
-) -> Vec<(u16, u64)> {
+) -> Vec<KitShort> {
     let inf = mil.unit("infantry").filter(|_| peace.call_up_by_kit);
     let (Some(inf), Some(c)) = (inf, world.war.countries.get(ci)) else {
         return Vec::new();
     };
     let spec = mil.spec(inf, 0);
+    let ratio = world.econ.markets.get(ci).map(|m| &m.buy_ratio);
+    let week = |g: u16, per: Fixed| {
+        let bought = ratio.and_then(|r| r.get(usize::from(g)).copied());
+        let bought = held(&c.upgrade, g) * bought.unwrap_or(Fixed::ZERO);
+        let gain = week_gain(held(&c.depot, g), bought, mil.rules.maintenance);
+        (gain / per * Fixed::from_int(i64::from(spec.men))).to_int_floor()
+    };
     short_goods(&spec.equipment, &c.depot, spec.men, c.reserve)
+        .into_iter()
+        .map(|(good, men)| {
+            let per = spec.equipment.iter().find(|(g, _)| *g == good);
+            KitShort {
+                good,
+                men,
+                week: per.map_or(0, |(g, per)| week(*g, *per)),
+            }
+        })
+        .collect()
+}
+
+/// What a stock of the depot gains in a week with `bought` delivered: the wear takes its share of
+/// both.
+fn week_gain(stock: Fixed, bought: Fixed, wear: Fixed) -> Fixed {
+    bought - (stock + bought) * wear
 }
 
 fn short_goods(
@@ -3605,6 +3640,17 @@ mod by_class_tests {
         assert_eq!(short(6_000), [(7, 3_000), (3, 5_000)]);
         assert_eq!(short(5_000), [(7, 3_000)]);
         assert_eq!(short(3_000), []);
+        // The wear takes a tenth of the stock and of what arrives.
+        let gain = |bought| {
+            week_gain(
+                Fixed::from_int(100),
+                Fixed::from_int(bought),
+                Fixed::from_ratio(1, 10),
+            )
+            .to_f64_lossy()
+        };
+        assert!((gain(50) - 35.0).abs() < 1e-3);
+        assert!((gain(0) + 10.0).abs() < 1e-3);
     }
 
     #[test]
