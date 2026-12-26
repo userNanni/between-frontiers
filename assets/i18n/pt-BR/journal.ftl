@@ -115,7 +115,7 @@ journal-goal-revision = Recuperar território e posição perdidos
 journal-goal-peace = Acabar com a guerra
 journal-force-pressure = Pressão da causa
 journal-force-growth = Crescimento por ano com pressão máxima
-journal-force-weakest = Condição mais fraca: { $measure }
+journal-force-weakest = Folga da condição mais fraca: { $measure }
 journal-force-leader = Líder do movimento
 journal-force-history = Pressão histórica
 

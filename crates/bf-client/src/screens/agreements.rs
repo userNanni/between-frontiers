@@ -178,8 +178,14 @@ pub fn show(
             .clause
             .map_or_else(String::new, |c| i18n.tr(&format!("clause-{c}")));
         let line = i18n.tr_args(
-            "agreements-breach",
+            if b.times > 1 {
+                "agreements-breach-repeated"
+            } else {
+                "agreements-breach"
+            },
             &[
+                ("since", arg(date_long(i18n, b.since))),
+                ("times", Arg::Num(f64::from(b.times))),
                 ("date", arg(date_long(i18n, b.date))),
                 ("by", arg(country_name(i18n, &b.by))),
                 ("clause", arg(clause)),
