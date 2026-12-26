@@ -56,6 +56,7 @@ fn peace_by_class() {
                 &peace,
                 rules.politics.as_deref(),
                 ci,
+                s.clock().date,
             )?;
             let tag = world.countries.iter().nth(ci)?.1.tag.clone();
             (l.target > l.here).then_some((tag, l))
@@ -100,6 +101,17 @@ fn peace_by_class() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, THEME, &format!("259-peace-by-class-{name}"));
+        let chart = if locale == "en" {
+            "Today and after each of the next 5 Januaries"
+        } else {
+            "Hoje e depois de cada um dos próximos 5 janeiros"
+        };
+        h.query_all(egui_kittest::kittest::by().label_contains(chart))
+            .next()
+            .expect("the size year by year")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("259-peace-size-chart-{name}"));
         h.key_press(egui::Key::L);
         settle(&mut h);
         let (group, law) = if locale == "en" {

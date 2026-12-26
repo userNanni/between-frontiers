@@ -1,5 +1,6 @@
 //! The historical track in the Agendas: Germany in March 1935, with its entry open, two
-//! milestones reached, three late and the push of the entry on its movements. Each part reads,
+//! milestones reached, three late and the push of the entry on its movements, one of them led by
+//! Hitler, whose card gives his part of the pressure. Each part reads,
 //! the folded ones after a click, and fits the screens in both languages.
 
 mod common;
@@ -9,6 +10,7 @@ mod rules_env;
 
 use bf_client::app::Transition;
 use bf_client::saves;
+use bf_sim::characters::{CharacterState, CharactersFile};
 use bf_sim::history_entries::{EntriesFile, EntryState};
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
@@ -53,6 +55,20 @@ fn session() -> bf_sim::game::Session {
     let mut factors = vec![vec![0u16; p.movements.len()]; world.countries.len()];
     factors[ger][p.movement("revisionism").expect("revisionism")] = 500;
     world.history_pressure.factors = factors;
+    // Led since 1930: the margin is 500, the leader adds 300 per mille of it and history 500.
+    let characters = std::fs::read_to_string(root().join("data/history/characters.ron"));
+    let characters: CharactersFile =
+        ron::from_str(&characters.expect("characters")).expect("parse");
+    let hitler = characters
+        .characters
+        .iter()
+        .position(|c| c.key == "hitler")
+        .expect("hitler");
+    world.characters.characters = vec![CharacterState::default(); characters.characters.len()];
+    world.characters.characters[hitler].appeared = Some((1930, 1, 8));
+    let led = &mut world.politics.movements[ger][p.movement("revisionism").expect("revisionism")];
+    led.leader = Some(hitler as u32);
+    led.pressure = 900;
     for r in &mut world.econ.regions {
         if usize::from(r.market) == ger {
             for x in &mut r.pops {
@@ -85,6 +101,7 @@ fn the_historical_track_reads_and_fits() {
                 "Lei: Sem eleições livres",
                 "Vem de: Ascensão revisionista",
                 "Ascensão revisionista: condições a",
+                "Hoje a pressão do movimento é de 90\u{a0}%; sem ele, seria de 75\u{a0}%.",
             ],
             ["Condições", "Outras potências (", "Como funciona"],
             [
@@ -103,6 +120,7 @@ fn the_historical_track_reads_and_fits() {
                 "Law: ",
                 "From: Revisionist rise",
                 "Revisionist rise: conditions at",
+                "Today the movement's pressure is 90%; without the leader it would be 75%.",
             ],
             ["Conditions", "Other powers (", "How it works"],
             [

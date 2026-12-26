@@ -373,8 +373,8 @@ rolagem fica onde estava.
   do nome. A seção avisa que os personagens ainda não mudam nada.
 - **Falta:**
   - retrato e uma linha de biografia;
-  - o chefe de governo na barra do topo (no painel do país ele já aparece, com a data do cargo e o
-    efeito na dica);
+  - o chefe de governo à vista na barra do topo (hoje só na dica da legitimidade; no painel do país
+    ele já aparece, com a data do cargo e o efeito na dica);
   - para a rodada final, a decidir com o dono: a linha do chefe no painel do país deve levar às
     Agendas? Hoje ela só mostra a dica; a ficha está no Trilho histórico (tecla J);
   - aviso quando um personagem aparece ou morre;
@@ -389,11 +389,12 @@ rolagem fica onde estava.
   - o agitador lidera o movimento e soma 30 % da margem de uma causa que vale;
   - o líder de grupo move o apoio do grupo às leis dele em 15 % de uma unidade de postura;
   - o chefe de governo no cargo soma 5 % à legitimidade.
+  O agitador que lidera traz também a pressão do movimento hoje e quanto ela seria sem ele, ou o
+  aviso de que ele não soma nada quando a causa não vale. Na barra do topo, a dica do cartão da
+  legitimidade dá as parcelas que somam: o chefe de governo, pelo nome, e os monumentos concluídos.
+  Quem apareceu no mês só entra na conta no dia 1º seguinte, e a ficha do agitador diz isso.
   No histórico de leis, a lei que um movimento liderado venceu diz "liderado por" e o nome.
 - **Falta:**
-  - a parcela do líder em número no painel do personagem (hoje ela aparece só nas forças da
-    agenda do movimento, como "líder");
-  - a legitimidade do chefe de governo como parcela na barra do topo;
   - o dado ainda não tem líder de grupo: o print mostra só agitador e chefe de governo.
 
 ### Regra de partida pressão histórica (H8, print 256)
@@ -452,8 +453,11 @@ rolagem fica onde estava.
     (`by_class_ahead`) repete a regra a cada janeiro, com os homens em idade militar e os meses
     de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
     anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
+  - Na aba Forças, um gráfico traz o tamanho de hoje e o de cada um dos cinco janeiros, com a meta
+    da lei tracejada. Não aparece quando o próximo janeiro não muda nada ou quando o orçamento o
+    segura. O tamanho já corta no que o orçamento paga.
 - **Falta:**
-  - um gráfico do tamanho de paz por ano, com o alvo da lei.
+  - os tamanhos dos anos que passaram: o estado não guarda essa série.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)
 
@@ -467,8 +471,8 @@ rolagem fica onde estava.
   - Sob o contágio do mês, os três que mais puxam no mês seguinte com os níveis de hoje: país a quem
     devemos, país que nos deve ou a média do mundo, com os pontos de cada um.
 - **Falta:**
-  - de quem veio o puxão do mês que passou: o estado só guarda a soma;
-  - a faixa como marca nos medidores.
+  - de quem veio o puxão do mês que passou: o estado só guarda a soma. A faixa não cabe como marca
+    nos medidores: ela é da perda do mês, e eles mostram o nível da confiança.
 
 ### Saída pela diferença de retorno e risco pela parte de fora (capital, print 261)
 
@@ -507,12 +511,13 @@ rolagem fica onde estava.
     vazias por profissão.
   - Com `wage_by_scarcity`: o fator do salário, a parte do salário no valor produzido antes e
     depois dele (do tipo de prédio que paga menos ao que paga mais) e o aviso de que prédio novo
-    não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias.
-  - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país.
+    não tira gente dos outros se pedir profissão com 5 % ou mais de vagas vazias. Traz também o
+    salário do estado contra a média do país (`scarcity::relative`), que é o que o investimento e a
+    troca de método leem.
+  - Com `migration_to_vacancy`: a atração do estado sobre quem migra dentro do país. A de quem vem
+    de fora é do território inteiro (metrópole ou colônias) e fica na tela da população, sob as
+    taxas, com as vagas braçais vazias e o total delas.
 - **Falta:**
-  - o salário do estado contra a média do país, que é o que o investimento e a troca de método
-    leem (`scarcity::relative`);
-  - a atração sobre quem vem de fora, que é do território inteiro, na aba da migração;
   - quantos chegaram ao estado no mês por causa das vagas;
   - uma camada do mapa com as vagas vazias, para achar onde falta gente.
 
@@ -524,8 +529,9 @@ rolagem fica onde estava.
   em quantas semanas chega ao teto nesse passo; a menos de 1 % dele a linha diz "no teto", porque
   a compra para no teto e o desgaste vem depois. Duas notas dizem o que acontece no teto e com o
   que passa dele.
-- **Falta:**
-  - quanto dinheiro deixou de ser gasto por causa do teto.
+- Uma linha diz quanto dinheiro os tetos deixam sem gastar por semana e de quanto sobra para o
+  depósito (`war::depot_unspent`). É a conta da próxima compra com o orçamento, os preços e o
+  depósito de hoje, e as necessidades e encomendas da última semana. A regra não muda.
 
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
 

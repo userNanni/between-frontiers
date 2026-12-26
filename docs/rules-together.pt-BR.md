@@ -156,7 +156,8 @@ dono): 94 chaves, 10 anos `4fb6152e…`, 101 anos `02bc5091…`. Em 2026-12-23 e
 `taxes_climb_back` (ES1; decisão ES2): 98 chaves, 10 anos `c265c272…`, 101 anos `ef0f03ee…`. Ainda em 2026-12-23
 entrou `forces_1925_minor` (decisão FM1a): 99 chaves, 10 anos `84c748c8…`, 101 anos `3beab868…`. No mesmo dia entrou `law_by_years`
 (decisão MB2): 100 chaves, 10 anos `51b5ecac…`, 101 anos `2b9ac647…`. Em 2026-12-24 entrou `basics_by_own_goods`
-(decisão FO1): 101 chaves, 10 anos `dd5aff25…`, 101 anos `732bb55f…`. A `last_plant_upkeep` fica fora. O
+(decisão FO1): 101 chaves, 10 anos `dd5aff25…`, 101 anos `732bb55f…`. Em 2026-12-26 entrou `households_spend_spare`
+(decisão QD1): 102 chaves, 10 anos `a0f9683d…`, 101 anos `14847746…`. A `last_plant_upkeep` fica fora. O
 `wage_by_scarcity` segue fora: medido na CG1 e à espera do dono (`capital-goods.pt-BR.md`).
 
 Medido com 2 threads, Nice 19, uma trajetória por versão, sem banda de amostras:
@@ -296,6 +297,43 @@ O dono ligou `basics_by_own_goods`: a falta de banco ou de serviço deixa de con
   colônias, que trocam de sinal entre os pares; a causa disso não foi medida.
 - **PIB mundial de 2025 na conferência:** +0,4 % a +1,6 % (mediana +0,9 %). População por país: soma +14,5 milhões, mediana
   +0,002 milhão; a Alemanha é quem mais pesa (+7,8 milhões).
+
+### A família gasta tudo o que não poupa (QD1, 2026-12-26)
+
+O dono ligou `households_spend_spare` (`economy.pt-BR.md`, "A manutenção como reposição"): o que passa do teto de consumo
+deixa de ir para o fundo de investimento. Entrou sozinha, sem a `opening_at_rest` nem a `upkeep_replaces_wear`, e por decisão:
+não houve critério de aprovação. Uma rodada de 101 anos por versão, sem banda de amostras; o PIB real é o de Maddison.
+
+| PIB mundial, trilhões | Real | 101 chaves | 102 chaves | Simulado ÷ real, antes e depois |
+|---|---:|---:|---:|---:|
+| Hash de 10 anos | | `dd5aff25…` | `a0f9683d…` | |
+| Hash de 101 anos | | `732bb55f…` | `14847746…` | |
+| 1929 | 6,25 | 6,03 | 5,84 | 0,96 e 0,93 |
+| 1933 | 5,62 | 7,25 | 6,80 | 1,29 e 1,21 |
+| 1950 | 8,49 | 14,29 | 13,28 | 1,68 e 1,56 |
+| 1984 | 35,86 | 47,52 | 41,60 | 1,33 e 1,16 |
+| 2000 | 60,52 | 72,16 | 63,62 | 1,19 e 1,05 |
+| 2022 | 133,38 | 109,99 | 93,50 | 0,82 e 0,70 |
+
+- **O fim do século piora.** O jogo já crescia pouco depois de 2000 e agora cresce menos: em 2022 faltam 30 % do PIB real, contra
+  18 % antes. O erro por país, ponderado pelo PIB real, cai em 1950 (0,498 para 0,425) e em 1984 (0,409 para 0,326), e sobe em
+  2000 (0,403 para 0,452) e em 2022 (0,742 para 0,835). Os Estados Unidos de 2022 vão de 0,86 para 0,63 do real.
+- **A população não muda:** no máximo 0,41 % a menos nos anos lidos, em 2000.
+
+De 1925 a 1933 (dois pares de rodadas, 4 e −4), PIB da metrópole com 1925 = 100. Cada célula traz os dois pares:
+
+| | Real em 1929 | Antes | Depois | Real em 1933 | Antes | Depois | Distância média de 1926–33, antes | Depois |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Estados Unidos | 112,7 | 112,5 e 112,2 | 102,3 e 102,3 | 78,3 | 139,2 e 139,7 | 116,8 e 117,5 | 21,2 e 21,2 | 15,0 e 15,4 |
+| Reino Unido | 108,4 | 112,8 e 112,3 | 110,4 e 111,1 | 105,9 | 131,3 e 132,2 | 127,5 e 128,5 | 11,0 e 11,1 | 9,0 e 9,4 |
+| França | 114,8 | 116,0 e 115,9 | 113,0 e 113,6 | 105,0 | 139,3 e 138,8 | 132,0 e 132,2 | 13,9 e 13,5 | 11,0 e 11,0 |
+| Alemanha | 117,5 | 116,8 e 116,5 | 114,8 e 115,0 | 105,2 | 138,3 e 142,0 | 135,6 e 137,1 | 13,3 e 13,7 | 11,9 e 12,4 |
+
+- **Os Estados Unidos param antes da crise.** De 1926 a 1929 o PIB deles quase não cresce; 1929 batia com o real e agora fica 10
+  pontos abaixo. A média de 1926–33 melhora porque o crescimento falso de 1930 a 1933 diminui.
+- **A crise de 1930 continua faltando nos quatro.**
+- **Gasto dos Estados Unidos em 1929,** em % do PIB a preço-base: famílias de 60,0 para 69,4; obra privada (pontos de construção) de 12,5 para 8,8;
+  bens comprados para obra de 6,3 e 6,5 para 2,7 e 2,6; manutenção de 7,4 e 7,3 para 4,8. O fundo gasta 16 %, contra 26 % antes.
 
 ### O costume da família pequena, a escola por conta e o imposto que volta (NE2 e ES2, 2026-12-23)
 

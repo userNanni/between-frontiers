@@ -19,6 +19,8 @@ pub struct Series {
     pub floor: f64,
     /// The round values of the scale, written.
     pub marks: Vec<(f64, String)>,
+    /// A level the figure goes to, dashed across the chart and always inside it.
+    pub goal: Option<f64>,
 }
 
 impl Series {
@@ -29,8 +31,29 @@ impl Series {
         floor: f64,
         write: impl Fn(f64) -> String,
     ) -> Self {
+        Self::build(points, None, lines, floor, write)
+    }
+
+    /// The same with the level the figure goes to.
+    pub fn toward(
+        points: Vec<(i32, f64)>,
+        goal: f64,
+        lines: Vec<String>,
+        floor: f64,
+        write: impl Fn(f64) -> String,
+    ) -> Self {
+        Self::build(points, Some(goal), lines, floor, write)
+    }
+
+    fn build(
+        points: Vec<(i32, f64)>,
+        goal: Option<f64>,
+        lines: Vec<String>,
+        floor: f64,
+        write: impl Fn(f64) -> String,
+    ) -> Self {
         let mut marks: Vec<(f64, String)> = Vec::new();
-        if let Some((lo, hi)) = window(&points, floor) {
+        if let Some((lo, hi)) = window(&points, goal, floor) {
             for v in round_values(lo, hi) {
                 let text = write(v);
                 // Two values that round to the same text say nothing apart.
@@ -44,12 +67,13 @@ impl Series {
             lines,
             floor,
             marks,
+            goal,
         }
     }
 
     pub fn show(&self, ui: &mut Ui) {
         ui.add_space(space::XS);
-        if let Some((lo, hi)) = window(&self.points, self.floor) {
+        if let Some((lo, hi)) = window(&self.points, self.goal, self.floor) {
             self.plot(ui, lo, hi);
         }
         for l in &self.lines {
@@ -99,6 +123,12 @@ impl Series {
             let left = (at - g.size().x / 2.0).clamp(plot.left(), plot.right() - g.size().x);
             p.galley(pos2(left, plot.bottom() + 2.0), g, color::TEXT_MUTED);
         }
+        if let Some(goal) = self.goal {
+            let at = y(goal);
+            let ends = [pos2(plot.left(), at), pos2(plot.right(), at)];
+            let stroke = Stroke::new(1.0, color::TEXT_MUTED);
+            p.extend(egui::Shape::dashed_line(&ends, stroke, 4.0, 3.0));
+        }
         let line: Vec<Pos2> = self.points.iter().map(|q| pos2(x(q.0), y(q.1))).collect();
         let end = line.last().copied();
         p.add(egui::Shape::line(line, Stroke::new(1.5, color::ACCENT)));
@@ -109,13 +139,14 @@ impl Series {
 }
 
 /// The values the plot's height shows: at least the floor's span, centred on the figure's own, so
-/// that a flat figure draws flat. `None` with fewer than two years.
-fn window(points: &[(i32, f64)], floor: f64) -> Option<(f64, f64)> {
+/// that a flat figure draws flat, and the goal with it. `None` with fewer than two years.
+fn window(points: &[(i32, f64)], goal: Option<f64>, floor: f64) -> Option<(f64, f64)> {
     if points.len() < 2 {
         return None;
     }
-    let lo = points.iter().map(|q| q.1).fold(f64::INFINITY, f64::min);
-    let hi = points.iter().map(|q| q.1).fold(f64::NEG_INFINITY, f64::max);
+    let values = || points.iter().map(|q| q.1).chain(goal);
+    let lo = values().fold(f64::INFINITY, f64::min);
+    let hi = values().fold(f64::NEG_INFINITY, f64::max);
     let half = (hi - lo).max(floor).max(1e-9) / 2.0;
     let middle = (lo + hi) / 2.0;
     Some((middle - half, middle + half))
@@ -180,6 +211,14 @@ mod tests {
         }
         assert_eq!(round_values(0.0, 1.0), [0.0, 1.0]);
         assert_eq!(round_values(-5.0, 5.0), [-5.0, 0.0, 5.0]);
+    }
+
+    #[test]
+    fn the_goal_is_inside_the_chart() {
+        let points = [(1930, 10.0), (1931, 12.0)];
+        assert_eq!(window(&points, None, 0.0), Some((10.0, 12.0)));
+        assert_eq!(window(&points, Some(30.0), 0.0), Some((10.0, 30.0)));
+        assert_eq!(window(&points, Some(4.0), 0.0), Some((4.0, 12.0)));
     }
 
     #[test]

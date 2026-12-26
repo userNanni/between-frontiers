@@ -52,7 +52,7 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         reserve(ui, i18n, sv);
     }
     if let Some(rows) = &f.depot_cap {
-        depot(ui, i18n, cx.catalogue, rows);
+        depot(ui, i18n, cx.catalogue, rows, f.depot_unspent);
     }
     if let Some(c) = &f.came_from {
         came_from(ui, i18n, c);
@@ -1113,6 +1113,7 @@ fn depot(
     i18n: &I18n,
     cat: &bf_sim::econ::Catalogue,
     rows: &[crate::forces_view::DepotRow],
+    unspent: Option<(f64, f64)>,
 ) {
     bf_ui_kit::gap(ui, space::SM);
     bf_ui_kit::caption(ui, &i18n.tr("forces-depot-cap"));
@@ -1141,6 +1142,16 @@ fn depot(
         };
         let value = format!("{value}{}", depot_week(i18n, r));
         bf_ui_kit::stat_row(ui, &good_name(i18n, cat, r.good), &value);
+    }
+    if let Some((left, unspent)) = unspent {
+        let value = i18n.tr_args(
+            "forces-depot-unspent-value",
+            &[
+                ("unspent", arg(money(i18n, unspent))),
+                ("left", arg(money(i18n, left))),
+            ],
+        );
+        bf_ui_kit::stat_row(ui, &i18n.tr("forces-depot-unspent"), &value);
     }
     bf_ui_kit::small(ui, &i18n.tr("forces-depot-cap-note"));
     bf_ui_kit::small(ui, &i18n.tr("forces-depot-week-note"));
@@ -1327,6 +1338,18 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         let januaries = Arg::Num(crate::forces_view::JANUARIES as f64);
         let label = i18n.tr_args("forces-by-class-later", &[("januaries", januaries)]);
         bf_ui_kit::stat_row(ui, &label, &i18n.int(later));
+        // Today's size stands at the January before the next one.
+        let sizes = std::iter::once(b.here).chain(b.ahead.iter().copied());
+        let points: Vec<(i32, f64)> = (b.next_year - 1..).zip(sizes.map(|x| x as f64)).collect();
+        let note = i18n.tr_args(
+            "forces-by-class-chart",
+            &[("januaries", Arg::Num(b.ahead.len() as f64))],
+        );
+        let floor = b.here as f64 * 0.05;
+        super::year_chart::Series::toward(points, b.target as f64, vec![note], floor, |v| {
+            i18n.compact(v)
+        })
+        .show(ui);
     }
     if let Some(room) = b.room {
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-room"), &i18n.int(room));

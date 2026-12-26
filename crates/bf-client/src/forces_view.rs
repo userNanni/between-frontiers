@@ -160,6 +160,9 @@ pub struct ForcesView {
     /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
     /// ceiling and the ammunition last; `None` off.
     pub depot_cap: Option<Vec<DepotRow>>,
+    /// D2: the money for the depot in a week and the part the ceilings keep unspent, in real
+    /// dollars; `None` off or when nothing is left for the depot.
+    pub depot_unspent: Option<(f64, f64)>,
     /// The trades the soldiers left (`call_up_from_all`); `None` off.
     pub came_from: Option<CameFrom>,
     /// OB1b (`conscript_payroll`): the conscripts' and the reservists' pay; `None` off.
@@ -1261,7 +1264,7 @@ pub fn read(
         programme: None,
         umbrella: None,
         service: service_view(world, cat, military, peace, politics, ci, wage_floor, date),
-        by_class: by_class_line(world, military, peace, politics, ci).map(|mut b| {
+        by_class: by_class_line(world, military, peace, politics, ci, date).map(|mut b| {
             // OB1 A caps what the class gives (`budget_target` after `by_class`).
             if let Some(cap) = budget_line(world, military, peace, politics, ci, date) {
                 b.cap_by(&cap);
@@ -1275,6 +1278,9 @@ pub fn read(
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         kit_short: bf_sim::war::system::kit_short(world, military, peace, ci),
         depot_cap: depot_rows(world, military, peace, ci, &m.price),
+        depot_unspent: bf_sim::war::depot_unspent(world, military, peace, cat, ci)
+            .filter(|u| u.left.is_positive())
+            .map(|u| (f(u.left), f(u.unspent))),
         pay,
         room,
         ammunition: bf_sim::war::ammunition_reading(world, military, peace, ci)
@@ -1364,6 +1370,10 @@ pub struct ByClassLine {
     /// The size after [`JANUARIES`]; `None` when the next one moves nothing, or the budget
     /// holds it.
     pub later: Option<i64>,
+    /// The year of the next January that sizes the army ([`next_sizing`]) and the size each of
+    /// the [`JANUARIES`] from it gives; no size when `later` is not told.
+    pub next_year: i32,
+    pub ahead: Vec<i64>,
     pub room: Option<i64>,
     /// OB1 A holds next January under what the class gives.
     pub held_by_budget: bool,
@@ -1379,9 +1389,23 @@ impl ByClassLine {
             self.next = floor;
             self.held_by_budget = true;
             self.later = None;
+            self.ahead.clear();
         }
         self.later = self.later.map(|x| x.min(floor));
+        for x in &mut self.ahead {
+            *x = (*x).min(floor);
+        }
     }
+}
+
+/// The year of the next January that sizes the army in peace, on the week of the year's first
+/// Monday (`war::system`). `date` is the next day to run: on that Monday the size is still to come.
+pub fn next_sizing(date: Date) -> i32 {
+    let monday = (1..=7)
+        .map(|day| Date::new(date.year, 1, day))
+        // Day 0, 1/1/1970, was a Thursday.
+        .find(|d| (d.to_days() + 3).rem_euclid(7) == 0);
+    date.year + i32::from(monday.is_some_and(|m| date.to_days() > m.to_days()))
 }
 
 /// The size next January gives (`war::system::by_class`, the same clamps).
@@ -1420,21 +1444,24 @@ pub fn by_class_line(
     peace: &PeaceRules,
     politics: Option<&bf_sim::politics::Politics>,
     ci: usize,
+    date: Date,
 ) -> Option<ByClassLine> {
     let (here, p) = bf_sim::war::by_class_reading(world, military, peace, politics, ci, None)?;
     let target = p.target.to_int_floor();
     let next = next_january(here, &p);
     let law = conscription(world, politics, ci);
-    let later = bf_sim::war::by_class_ahead(world, military, peace, ci, law, None, JANUARIES)
-        .and_then(|a| a.sizes.last().copied())
-        .filter(|_| next != here);
+    let ahead = bf_sim::war::by_class_ahead(world, military, peace, ci, law, None, JANUARIES)
+        .filter(|_| next != here)
+        .map_or_else(Vec::new, |a| a.sizes);
     Some(ByClassLine {
         here,
         target,
         class: p.class,
         months: p.months,
         next,
-        later,
+        later: ahead.last().copied(),
+        next_year: next_sizing(date),
+        ahead,
         room: p.room,
         held_by_budget: false,
     })
@@ -1618,6 +1645,19 @@ pub fn service_view(
 
 #[cfg(test)]
 mod tests {
+    /// 1931's first Monday was 5 January: until it has run, that January is still the next one.
+    #[test]
+    fn the_january_that_sizes_the_army() {
+        for (date, year) in [
+            (Date::new(1930, 12, 31), 1931),
+            (Date::new(1931, 1, 5), 1931),
+            (Date::new(1931, 1, 6), 1932),
+            (Date::new(1931, 7, 1), 1932),
+        ] {
+            assert_eq!(next_sizing(date), year, "{date:?}");
+        }
+    }
+
     /// OB1 A: the budget holds next January at what it pays, a cut no deeper than the step.
     #[test]
     fn the_budget_holds_next_january() {
@@ -1628,6 +1668,8 @@ mod tests {
             months: 12,
             next,
             later: Some(118_000),
+            next_year: 1931,
+            ahead: vec![next, 118_000],
             room: None,
             held_by_budget: false,
         };
@@ -1652,10 +1694,12 @@ mod tests {
             (b.next, b.held_by_budget, b.later),
             (105_000, false, Some(110_000))
         );
+        assert_eq!(b.ahead, [105_000, 110_000]);
         // It pays less than the army has: a cut of a step at most.
         let mut b = line(105_000);
         b.cap_by(&cap(80_000));
         assert_eq!((b.next, b.held_by_budget, b.later), (95_000, true, None));
+        assert!(b.ahead.is_empty());
         // It pays between: held there.
         let mut b = line(105_000);
         b.cap_by(&cap(102_000));
@@ -1839,6 +1883,7 @@ mod tests {
             kit: None,
             kit_short: Vec::new(),
             depot_cap: None,
+            depot_unspent: None,
             came_from: None,
             pay: None,
             room: None,
