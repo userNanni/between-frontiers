@@ -85,8 +85,7 @@ A tela não resolve sozinha; o dono decide depois se entra.
 |---|---|
 | Guerras encerradas no save: datas, como acabou, estados ocupados no fim | A aba Guerra mostra as guerras passadas também depois de carregar um save; hoje o registro some |
 | O aviso de denúncia de um acordo: quem avisou e quando | A linha do acordo diz quem pediu a saída e quanto falta para ela valer |
-| Séries separadas da metrópole e das colônias | O gráfico do país mostra cada parte; hoje soma as duas ou mostra só a metrópole |
-| O que já foi pago de cada dívida entre governos, e as revisões anteriores dela | A linha "Pago desde a assinatura" volta à aba Dívidas e o histórico lista todas as revisões, não só a última |
+| As revisões anteriores de cada dívida entre governos | O histórico lista todas as revisões, não só a última |
 
 ## Guerra: janela e decisões das Agendas
 
