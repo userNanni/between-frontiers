@@ -202,6 +202,11 @@ fn how(ui: &mut Ui, i18n: &I18n, h: &HistoryView) {
     }
     if !h.characters.is_empty() {
         lines.push(i18n.tr("history-characters-hint"));
+        lines.push(i18n.tr(if h.rule.lives {
+            "history-characters-death-historical"
+        } else {
+            "history-characters-death"
+        }));
     }
     lines.extend(starting_rule(i18n, &h.rule));
     for l in lines {

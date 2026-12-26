@@ -493,6 +493,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "A tecnologia do helicóptero (1936/1942), de que as unidades de helicóptero e o assalto aéreo precisam.",
     ),
     (
+        "historical_lives",
+        "Nenhum personagem histórico morre antes do dia em que morreu na história; daí em diante vale a mortalidade do país na idade dele, e ele pode viver mais. Precisa de `characters`. Desligada, a mortalidade vale desde 1925.",
+    ),
+    (
         "historical_pressure",
         "A regra de partida da fase 7: liga juntas as entradas históricas, a pressão histórica, o motivo de guerra, a pressão popular na IA, as agendas e os personagens; só ligada o jogo tenta seguir o século XX, e desligada a história segue só as causas simuladas, sem promessa de resultado histórico.",
     ),

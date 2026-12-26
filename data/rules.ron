@@ -570,6 +570,10 @@
     // The technology `helicopter` (1936/1942): the helicopter units need it, air assault needs
     // it with `gas_turbine`. Off: no such technology; the helicopter units need `gas_turbine`.
     helicopter: false,
+    // Nobody of `characters` dies before the day of their death in history; from that day on the
+    // country's mortality counts (`docs/history-rails.pt-BR.md`, "A vida histórica"). Off: the
+    // mortality counts from 1925.
+    historical_lives: false,
     // The starting rule "historical pressure" (H8, `docs/history-rails.pt-BR.md`, "Regras de
     // partida"): switches H2 to H7 on together (casus_belli, characters, history_agendas,
     // history_entries, history_pressure, history_war_push). Only this configuration is meant to
