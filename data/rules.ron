@@ -929,6 +929,10 @@
     // A farm or factory that loses money changes method when the other one loses clearly less
     // (docs/trades-1925.pt-BR.md). Off: only when the other one earns.
     switch_by_real_loss: false,
+    // A grain, maize or rice farm changes method only where the country sells the harvest, the bar a
+    // new farm clears (docs/trades-1925.pt-BR.md, "Só moderniza quem vende"). Off: it modernizes
+    // with the harvest unsold.
+    staple_farms_switch_if_sold: false,
     // TR1 (docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as saved only the hands
     // it pays, not its peasants. Off: every hand a machine replaces counts as a wage saved.
     family_hours_unpaid: false,

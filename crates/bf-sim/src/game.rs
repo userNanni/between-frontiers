@@ -2900,6 +2900,11 @@ pub struct Switches {
     /// money changes method when the other one loses clearly less. Off: only when the other one
     /// earns.
     pub switch_by_real_loss: bool,
+    /// `econ::yearly::unsold` (docs/trades-1925.pt-BR.md, "Só moderniza quem vende"): a grain, maize
+    /// or rice farm changes method only where the country runs and sells at least nine tenths of
+    /// what those farms can grow, the bar a new farm already clears. A method the government
+    /// ordered is not held. Off: a farm modernizes with its harvest unsold.
+    pub staple_farms_switch_if_sold: bool,
     /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
@@ -3793,6 +3798,7 @@ impl Switches {
         "small_market_wage_floor",
         "split_nontradeables",
         "split_state_buyers",
+        "staple_farms_switch_if_sold",
         "state_industry",
         "supply_path",
         "switch_by_level",
@@ -3996,6 +4002,7 @@ impl Switches {
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
             "switch_by_real_loss" => self.switch_by_real_loss = true,
+            "staple_farms_switch_if_sold" => self.staple_farms_switch_if_sold = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
             "tractor_cost_by_source" => self.tractor_cost_by_source = true,
             "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
@@ -4530,6 +4537,7 @@ pub fn schedule_with_diag(
                     tractor: switches.tractor_pace_by_gain,
                     family_hours: switches.family_hours_unpaid,
                     real_loss: switches.switch_by_real_loss,
+                    if_sold: switches.staple_farms_switch_if_sold,
                 },
             });
         }
@@ -4553,6 +4561,7 @@ pub fn schedule_with_diag(
             tractor: switches.tractor_pace_by_gain,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
+            if_sold: switches.staple_farms_switch_if_sold,
             taxes_climb_back: switches.taxes_climb_back,
             taxes_come_down: switches.taxes_come_down,
             hand_farms: switches.hand_farms_last,

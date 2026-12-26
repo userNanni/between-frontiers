@@ -28,6 +28,8 @@ const CLOSE_WITH_SCHOOLING: Fixed = milli(500);
 const SWITCH_MARGIN: Fixed = milli(1100);
 /// The gain that marks a switch the government ordered (`econ::industry`): paid first.
 const MANDATED: Fixed = Fixed::MAX;
+/// The farms of the staple crops (`Switches::staple_farms_switch_if_sold`).
+const STAPLE_FARMS: [&str; 3] = ["grain_farm", "maize_farm", "rice_paddy"];
 /// Literacy speed with no schools, and the gain at full enrolment (the phase 1 speed is 1).
 /// Without a school, few learn to read (adult
 /// classes, a literate relative): India with a tenth of its children in school went from 10 to
@@ -86,6 +88,8 @@ pub struct Yearly {
     pub real_loss: bool,
     /// TR1 (`Switches::tractor_pace_by_gain`): see [`SwitchRule::tractor`].
     pub tractor: bool,
+    /// `Switches::staple_farms_switch_if_sold`: see [`SwitchRule::if_sold`].
+    pub if_sold: bool,
     /// ES1 (`Switches::taxes_climb_back`): see `public::yearly_taxes`.
     pub taxes_climb_back: bool,
     /// `Switches::taxes_come_down`: see `public::yearly_taxes`.
@@ -161,6 +165,7 @@ impl System<GameWorld> for Yearly {
                     family_hours: self.family_hours,
                     real_loss: self.real_loss,
                     tractor: self.tractor,
+                    if_sold: self.if_sold,
                 },
                 world,
                 year,
@@ -530,6 +535,9 @@ pub struct SwitchRule {
     /// TR1 (`Switches::tractor_pace_by_gain`): the farms that take up the
     /// tractor change level by level, as far as the country's quota goes (`econ::tractor`).
     pub tractor: bool,
+    /// `Switches::staple_farms_switch_if_sold`: grain, maize and rice farms change method only
+    /// where the country sells what they grow ([`unsold`]).
+    pub if_sold: bool,
 }
 
 /// What the switches decide: the methods the plants run next, the equipment ordered by market,
@@ -554,6 +562,38 @@ pub fn worth_switching(new: Fixed, current: Fixed, real_loss: bool) -> bool {
         return new > current - current * (SWITCH_MARGIN - Fixed::ONE);
     }
     new > current.max(Fixed::ZERO) * SWITCH_MARGIN
+}
+
+/// By market and kind, the staple farms ([`STAPLE_FARMS`]) whose country does not sell what they
+/// can grow: the levels at work times the share of the harvest sold last week, under
+/// `monthly::BUSY_UTILIZATION` of the levels built and being built. It is the bar a new level of
+/// the same farm must clear, with the sales added.
+pub fn unsold(cat: &Catalogue, econ: &super::Economy) -> Vec<Vec<bool>> {
+    let none = vec![Fixed::ZERO; cat.buildings.len()];
+    let mut used = vec![none.clone(); econ.markets.len()];
+    let mut built = vec![none; econ.markets.len()];
+    for r in &econ.regions {
+        for p in &r.plants {
+            let (mi, k) = (usize::from(r.market), usize::from(p.kind));
+            let levels = Fixed::from_int(p.levels);
+            used[mi][k] += levels * p.utilization;
+            built[mi][k] += levels;
+        }
+    }
+    let mut out = vec![vec![false; cat.buildings.len()]; econ.markets.len()];
+    for (mi, m) in econ.markets.iter().enumerate() {
+        for p in &m.queue {
+            built[mi][usize::from(p.kind)] += Fixed::ONE;
+        }
+        for key in STAPLE_FARMS {
+            let Some(k) = cat.building(key) else { continue };
+            let crop = usize::from(cat.buildings[k].methods[0].outputs[0].0);
+            out[mi][k] = built[mi][k] > Fixed::ZERO
+                && used[mi][k] * m.sell_ratio[crop]
+                    < built[mi][k] * super::monthly::BUSY_UTILIZATION;
+        }
+    }
+    out
 }
 
 /// The methods the plants run next and the equipment the switches order, by market. `cohort`:
@@ -581,6 +621,7 @@ fn method_switches(
         &world.research,
         econ.markets.len(),
     );
+    let unsold = rule.if_sold.then(|| unsold(cat, econ));
     let methods = econ
         .regions
         .par_iter()
@@ -634,6 +675,13 @@ fn method_switches(
                         return fixed
                             .filter(|&(mi, _)| mi != p.method)
                             .map(|(mi, _)| (mi, MANDATED));
+                    }
+                    // Nobody modernizes a farm whose harvest finds no buyer.
+                    if unsold
+                        .as_ref()
+                        .is_some_and(|u| u[usize::from(r.market)][usize::from(p.kind)])
+                    {
+                        return None;
                     }
                     match best_method_with_family(
                         cat,

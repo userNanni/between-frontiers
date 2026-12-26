@@ -853,6 +853,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "O lucro da empresa do Estado vai ao Tesouro sem sair também do fundo de investimento do país, e o prejuízo dela não engorda o fundo. Desligada, o fundo perde toda semana o que essas empresas lucram e ganha o que elas perdem.",
     ),
     (
+        "staple_farms_switch_if_sold",
+        "A fazenda de trigo, milho ou arroz só troca de método por conta própria onde o país usa e vende pelo menos 90 % do que essas fazendas podem colher, a mesma barra da fazenda nova. Desligada, ela se moderniza mesmo com a colheita sem comprador.",
+    ),
+    (
         "state_industry",
         "O governo constrói fábricas: os níveis que o Tesouro pagou são do Estado, e o lucro ou o prejuízo deles vai ao Tesouro.",
     ),
