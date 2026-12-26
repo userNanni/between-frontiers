@@ -124,6 +124,9 @@ pub struct Building {
     pub informal: bool,
     /// Laid only by the 1925 setup (`BuildingDef::traditional`).
     pub traditional: bool,
+    /// Years of the value it adds that a level costs (`BuildingDef::capital_years`); `None`:
+    /// `monthly::CAPITAL_YEARS`.
+    pub capital_years: Option<Fixed>,
     /// Goods of one new level, per mille of its cost, and whether each is the building itself
     /// (bought from the building trade as construction points) ([`PurchasesFile`]).
     pub construction: Vec<(GoodIx, i64, bool)>,
@@ -364,6 +367,7 @@ impl Catalogue {
                 state_firm: b.state_firm,
                 informal: b.informal,
                 traditional: b.traditional,
+                capital_years: b.capital_years.map(fx),
                 agriculture: b.group == "agriculture",
                 labor_share: super::labor_share(&b.group),
                 construction: group_of(&b.group)?
