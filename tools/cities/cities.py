@@ -31,7 +31,7 @@ the city is greater than its state. Its people in 1925 are, in this order:
 `sea`: the sea of assets/map/seas.png, which has no lakes, comes within `SHORE` texels of the city.
 Ships lie off these cities.
 `river`: `UP_RIVER`, ports far from the sea of the map to which ships of the sea come up a river
-that the map draws; a small freighter lies in it. Amsterdam is not one: its canal is not on the map.
+or a canal that the map draws; a small freighter lies in it.
 """
 
 import csv
@@ -50,10 +50,10 @@ TOP, BOTTOM = 84.0, -57.995697
 SHORE = 3.5
 # Within `SHORE` all the same, but up a river, among lagoons and on canals.
 NOT_BY_THE_SEA = {"GBR-CHESHIRE", "JPN-SANIN", "NLD-FR"}
-# London, Hamburg, Bremen, Rotterdam, Antwerp, Rouen, Bordeaux, Shanghai and Bangkok.
+# London, Hamburg, Bremen, Rotterdam, Amsterdam, Antwerp, Rouen, Bordeaux, Shanghai and Bangkok.
 UP_RIVER = {
-    "GBR-LONDON", "DEU-HH", "DEU-HB", "NLD-ZH", "BEL-VAN", "FRA-NORMANDIE", "FRA-GUYENNE", "CHN-JS",
-    "THA-CENTRAL-SIAM",
+    "GBR-LONDON", "DEU-HH", "DEU-HB", "NLD-ZH", "NLD-NH", "BEL-VAN", "FRA-NORMANDIE", "FRA-GUYENNE",
+    "CHN-JS", "THA-CENTRAL-SIAM",
 }
 
 

@@ -4,6 +4,7 @@ use bf_i18n::{I18n, Locale};
 use egui::{Rect, Ui};
 
 use crate::map::banks::Banks;
+use crate::map::canals::Canal;
 use crate::map::cities::{Cities, CityDef, Rivers};
 use crate::map::ground::Ground;
 use crate::map::landmark::{Models, MonumentsFile};
@@ -482,8 +483,11 @@ fn load_world(paths: &Paths) -> Result<Loaded, String> {
     let mesh = match load_vector(&map_dir.join("provinces.arcs"), &map) {
         Ok((v, mut mesh)) => {
             map.vector = Some(v);
-            if let Err(e) = add_rivers(&map_dir.join("rivers.arcs"), &world, &mut map, &mut mesh)
-                .map(|r| rivers = r)
+            let canals: Vec<Canal> =
+                read_optional(&paths.data.join("map/canals.ron")).unwrap_or_default();
+            let file = map_dir.join("rivers.arcs");
+            if let Err(e) =
+                add_rivers(&file, &canals, &world, &mut map, &mut mesh).map(|r| rivers = r)
             {
                 log(&format!("rivers.arcs: {e}; the map goes without rivers"));
             }
@@ -511,6 +515,7 @@ fn load_vector(path: &std::path::Path, map: &MapData) -> Result<(vector::VectorM
 
 fn add_rivers(
     path: &std::path::Path,
+    canals: &[Canal],
     world: &World,
     map: &mut MapData,
     mesh: &mut Mesh,
@@ -520,6 +525,7 @@ fn add_rivers(
     if (rivers.width, rivers.height) != (map.width, map.height) {
         return Err("made for another map".into());
     }
+    crate::map::canals::add(&mut rivers, canals, &world.map.meta);
     Mesh::round_courses(&mut rivers);
     let banks = Banks::build(world, &rivers, map.width, &map.ids, &map.state_of);
     mesh.add_rivers(&rivers, &banks)?;

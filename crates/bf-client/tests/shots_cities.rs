@@ -352,11 +352,78 @@ fn river_ports() {
             ("526-bordeaux", (-0.60, 44.85)),
             ("527-shanghai", (121.43, 31.22)),
             ("528-bangkok", (100.51, 13.75)),
+            ("529-amsterdam", (4.91, 52.36)),
         ] {
             for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
                 look(&mut h, at, zoom);
                 settle(&mut h);
                 shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+const CANALS: [(&str, (f64, f64)); 6] = [
+    ("540-north-sea", (4.75, 52.42)),
+    ("541-kiel", (9.65, 54.15)),
+    ("542-kiel-east", (10.12, 54.35)),
+    ("543-corinth", (22.98, 37.93)),
+    ("544-suez", (32.45, 30.55)),
+    ("545-panama", (-79.75, 9.13)),
+];
+
+/// The canals from sea to sea: `--ignored --exact canals`.
+#[test]
+#[ignore = "draws pictures to be looked at"]
+fn canals() {
+    let user = user("canals");
+    for (size, tag) in [
+        (egui::vec2(1920.0, 1080.0), "1920"),
+        (egui::vec2(1280.0, 720.0), "1280"),
+    ] {
+        let mut h = game(&user, size);
+        for (name, at) in CANALS {
+            for (how, zoom) in [("near", 40.0), ("middle", 16.0)] {
+                look(&mut h, at, zoom);
+                settle(&mut h);
+                shot(&mut h, THEME, &format!("{name}-{how}-{tag}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// What a frame costs over the canals, the camera moving: to be run with `data/map/canals.ron` and
+/// with an empty list in its place, in turns. `--ignored --nocapture --exact canal_cost`.
+#[test]
+#[ignore = "a measurement, not a check"]
+fn canal_cost() {
+    let user = user("canal-cost");
+    for size in [egui::vec2(1280.0, 720.0), egui::vec2(1920.0, 1080.0)] {
+        let mut h = game(&user, size);
+        for (name, at) in &CANALS[..4] {
+            for zoom in [16.0_f32, 40.0] {
+                let mut times = Vec::new();
+                for i in 0..50 {
+                    let step = f64::from(i) * 0.05 / f64::from(zoom);
+                    look(&mut h, (at.0 + step, at.1), zoom);
+                    let t = std::time::Instant::now();
+                    h.run_steps(1);
+                    h.render().expect("render");
+                    // The first frames build the cities.
+                    if i >= 10 {
+                        times.push(t.elapsed().as_secs_f64() * 1e3);
+                    }
+                }
+                times.sort_by(f64::total_cmp);
+                println!(
+                    "{name}, {} x {}, zoom {zoom}, {:.2} ms (p90 {:.2})",
+                    size.x,
+                    size.y,
+                    times[times.len() / 2],
+                    times[times.len() * 9 / 10]
+                );
             }
         }
     }

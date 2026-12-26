@@ -1072,6 +1072,7 @@ impl CitiesGpu {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::map::canals::Canal;
 
     #[test]
     fn a_river_is_found_from_either_side_and_not_from_afar() {
@@ -1154,7 +1155,10 @@ mod tests {
         let arcs = bf_map::Arcs::from_bytes(&bytes).expect("the borders");
         map.vector = Some(super::super::vector::build(&arcs).expect("the borders").0);
         let bytes = std::fs::read(root.join("assets/map/rivers.arcs")).expect("the rivers");
-        let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
+        let mut arcs = bf_map::Arcs::from_bytes(&bytes).expect("the rivers");
+        let canals: Vec<Canal> = ron::from_str(&text("data/map/canals.ron")).expect("the canals");
+        crate::map::canals::add(&mut arcs, &canals, &world.map.meta);
+        let rivers = Rivers::new(&arcs);
         let (models, _) = Models::load(&root.join("assets/map/models"));
         let defs = ron::from_str(&text("data/map/cities.ron")).expect("the cities");
         let mut cities = Cities::new(defs, rivers, models, &world);
@@ -1168,6 +1172,37 @@ mod tests {
         world.live_states = figures.map(Arc::new);
         assert!(world.live_states.is_some());
         (cities, map, world)
+    }
+
+    /// From sea to sea, but for the one that ends at Amsterdam, and none drawn twice.
+    #[test]
+    fn the_canals_reach_the_sea_and_follow_no_river() {
+        let (_, map, world) = of_1925();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(root.join("data/map/canals.ron")).expect("the canals");
+        let canals: Vec<Canal> = ron::from_str(&text).expect("the canals");
+        let bytes = std::fs::read(root.join("assets/map/rivers.arcs")).expect("the rivers");
+        let rivers = Rivers::new(&bf_map::Arcs::from_bytes(&bytes).expect("the rivers"));
+        assert_eq!(canals.len(), 3);
+        for c in &canals {
+            let at = |&(lon, lat): &(f64, f64)| {
+                let (x, y) = crate::world::project(&world.map.meta, lon, lat).expect("on the map");
+                Pos2::new(x, y)
+            };
+            let wet = |p: Pos2| map.id_at(p) == 0;
+            let points: Vec<Pos2> = c.at.iter().map(at).collect();
+            let (first, last) = (points[0], points[points.len() - 1]);
+            assert!(wet(first), "{} starts on land", c.key);
+            assert_eq!(wet(last), c.key != "north_sea", "{} ends", c.key);
+            assert!(
+                !wet(first + (last - first) * 0.5),
+                "{} crosses no land",
+                c.key
+            );
+            for p in points {
+                assert_eq!(rivers.nearest(p.x, p.y).0, f32::MAX, "{} by a river", c.key);
+            }
+        }
     }
 
     #[test]
@@ -1279,7 +1314,7 @@ mod tests {
         for key in ["USA-NY", "JPN-TOKYO", "JPN-HANSHIN", "TUR-ISTANBUL"] {
             assert!(of(key) > 0, "{key} has no ship");
         }
-        assert_eq!(up_river.len(), 9);
+        assert_eq!(up_river.len(), 10);
         for (key, ships, drawn) in up_river {
             assert!(
                 ships == 1 && drawn > 0,

@@ -549,7 +549,7 @@
     (state: "NLD-GR", en: "Groningen", pt: "Groninga", at: (6.5800, 53.2204), share: 0.325),
     (state: "NLD-LI", en: "Maastricht", pt: "Maastricht", at: (5.6770, 50.8530), share: 0.226),
     (state: "NLD-NB", en: "Eindhoven", pt: "Eindhoven", at: (5.5000, 51.4300), share: 0.151),
-    (state: "NLD-NH", en: "Amsterdam", pt: "Amsterdã", at: (4.9147, 52.3519), share: 0.503),
+    (state: "NLD-NH", en: "Amsterdam", pt: "Amsterdã", at: (4.9147, 52.3519), share: 0.503, river: true),
     (state: "NLD-OV", en: "Zwolle", pt: "Zwolle", at: (6.0970, 52.5240), share: 0.157),
     (state: "NLD-UT", en: "Utrecht", pt: "Utrecht", at: (5.1200, 52.1003), share: 0.635),
     (state: "NLD-ZE", en: "Middelburg", pt: "Middelburg", at: (3.6100, 51.5020), share: 0.120, sea: true),

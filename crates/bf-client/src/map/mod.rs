@@ -2,6 +2,7 @@
 //! country labels painted by egui on top.
 
 pub mod banks;
+pub mod canals;
 pub mod cities;
 pub mod city;
 pub mod forest;

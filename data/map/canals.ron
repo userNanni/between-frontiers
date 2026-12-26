@@ -1,0 +1,31 @@
+// Between Frontiers: ship canals that the rivers of the map up close (assets/map/rivers.arcs) do not
+// have. Only drawn; the simulation has its own list, in sea_zones.ron. The courses of Suez and Panama
+// come with the rivers and are not repeated here.
+//
+// `at`: longitude and latitude, from the sea on; `rank`: how great, as the scale rank of the
+// rivers (6 is what the source gives to Suez and Panama).
+//
+// North Sea Canal: Natural Earth 1:10m, European supplement to the rivers and lake centrelines, version
+// 5.0.0, public domain. https://naciscdn.org/naturalearth/10m/physical/ne_10m_rivers_europe.zip,
+// sha256 c730ccb4cbe21c1f03d006de4032a0dc69ade342de941d10aa1facab59019dbf. Only its first point is
+// ours, off the locks of IJmuiden, for the line to reach the sea.
+// Kiel and Corinth: traced for Between Frontiers from their known ends and course, over no map;
+// approximate, off by up to half a texel (about 0.02 degrees). CC BY-SA 4.0.
+[
+    // Open before 1925; year without a source noted.
+    (key: "north_sea", rank: 6, at: [
+        (4.5600, 52.4662), (4.5743, 52.4657), (4.5922, 52.4648), (4.6172, 52.4639), (4.6405, 52.4639),
+        (4.6593, 52.4621), (4.6754, 52.4540), (4.7004, 52.4406), (4.7201, 52.4326), (4.7424, 52.4290),
+        (4.7782, 52.4263), (4.8148, 52.4201), (4.8443, 52.4165), (4.8667, 52.4120), (4.8846, 52.4031),
+        (4.8962, 52.3897), (4.9016, 52.3825), (4.9132, 52.3807), (4.9498, 52.3762), (4.9711, 52.3730),
+    ]),
+    // Open in 1895: sea_zones.ron. From the Elbe at Brunsbüttel, by Rendsburg, to Holtenau.
+    (key: "kiel", rank: 6, at: [
+        (9.143, 53.878), (9.150, 53.900), (9.200, 53.935), (9.265, 53.985), (9.300, 54.030),
+        (9.310, 54.090), (9.340, 54.140), (9.420, 54.170), (9.510, 54.205), (9.600, 54.255),
+        (9.670, 54.300), (9.740, 54.320), (9.810, 54.362), (9.880, 54.365), (9.960, 54.350),
+        (10.060, 54.366), (10.140, 54.370), (10.173, 54.369),
+    ]),
+    // Open in 1893: sea_zones.ron. Straight through the isthmus.
+    (key: "corinth", rank: 6, at: [(22.944, 37.9606), (23.023, 37.9060)]),
+]
