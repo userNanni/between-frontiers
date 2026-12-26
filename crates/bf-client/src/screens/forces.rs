@@ -1032,9 +1032,7 @@ fn ammunition(ui: &mut Ui, i18n: &I18n, a: &crate::forces_view::AmmunitionLine) 
         None => bf_ui_kit::stat_row(ui, &i18n.tr("forces-ammo-alone"), &weeks(a.weeks_alone)),
     }
     bf_ui_kit::small(ui, &i18n.tr("forces-ammo-note"));
-    let b = Button::ghost(&i18n.tr("forces-ammo-fronts"))
-        .size(ButtonSize::Small)
-        .show(ui);
+    let b = bf_ui_kit::link(ui, &i18n.tr("forces-ammo-fronts"));
     b.clicked() || keys::single(ui, "forces.ammo.fronts", 'F', b.rect)
 }
 

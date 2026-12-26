@@ -125,13 +125,13 @@ fn the_war_that_ended_reads_as_ended() {
         (
             "pt-BR",
             "encerrada",
-            "Reconhecimento · Não agressão (da Tchecoslováquia à Polônia) · \
+            "Reconhecimento e Não agressão (da Tchecoslováquia à Polônia) · \
              Não agressão (da Polônia à Tchecoslováquia)",
         ),
         (
             "en",
             "ended",
-            "Recognition · Non-aggression (from Czechoslovakia to Poland) · \
+            "Recognition and Non-aggression (from Czechoslovakia to Poland) · \
              Non-aggression (from Poland to Czechoslovakia)",
         ),
     ] {

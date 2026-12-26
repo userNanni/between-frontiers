@@ -376,7 +376,8 @@ fn clauses_text(i18n: &I18n, p: &Proposal) -> String {
     let lines: Vec<String> = groups
         .iter()
         .map(|(giver, receiver, clauses)| {
-            let clauses = clauses.join(" · ");
+            // "and" binds the clauses the direction is said of; the dot parts one group from the next.
+            let clauses = crate::text::and_list(i18n, clauses.clone());
             if giver.is_empty() || receiver.is_empty() {
                 return clauses;
             }
@@ -2812,7 +2813,7 @@ mod tests {
                 bf_i18n::Locale::PtBr,
                 [
                     "União (da Polônia à União Soviética)",
-                    "União · Reconhecimento (da Polônia e da França à União Soviética)",
+                    "União e Reconhecimento (da Polônia e da França à União Soviética)",
                     "Não agressão · União (da Polônia à União Soviética) · \
                      Reconhecimento (da União Soviética à Polônia)",
                 ],
@@ -2821,7 +2822,7 @@ mod tests {
                 bf_i18n::Locale::En,
                 [
                     "Union (from Poland to the Soviet Union)",
-                    "Union · Recognition (from Poland and France to the Soviet Union)",
+                    "Union and Recognition (from Poland and France to the Soviet Union)",
                     "Non-aggression · Union (from Poland to the Soviet Union) · \
                      Recognition (from the Soviet Union to Poland)",
                 ],

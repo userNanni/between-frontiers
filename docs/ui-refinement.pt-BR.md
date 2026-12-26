@@ -748,7 +748,8 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Pressão no fim do rascunho de exigência.** As duas linhas da pressão ficam depois de uma lista longa de
   estados, abaixo da dobra. Decidir na rodada final se sobem para antes da lista.
 - **"Abrir as forças" sem cara de botão.** Na janela Guerra, o botão fantasma aparece como texto solto, sem borda
-  nem cor de link. Rever o estilo de todos os botões desse tipo.
+  nem cor de link. Rever o estilo de todos os botões desse tipo. Já existe a cara de link (`bf_ui_kit::link`, cor de
+  destaque e sublinhado), usada em "Ver as frentes", na aba Forças.
 - **A folha da árvore de pesquisa cobre os números da barra do topo.** Ela começa em y = 72 e os números do país
   ficam por baixo dela. Decidir na rodada final: a barra some enquanto a folha está aberta, ou a folha desce.
 - **Dois caminhos para Obras na aba Orçamento.** Com as pastas ligadas, a lista das pastas ("Abrir") e "Em outras
