@@ -940,9 +940,7 @@ fn front(
                 }
             }
             if open {
-                for s in &f.segments {
-                    segment(ui, i18n, world, v, s);
-                }
+                segments(ui, i18n, world, v, f);
             }
         }
     });
@@ -1533,25 +1531,116 @@ fn km(i18n: &I18n, x: f64) -> String {
     };
     i18n.tr_args(key, &[("km", arg(n))])
 }
+/// A number of a segment in the table, and what is behind it, for the tip.
+struct Cell {
+    text: String,
+    tip: String,
+    tint: egui::Color32,
+}
 
-fn segment(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, s: &Segment) {
-    ui.separator();
-    ui.horizontal_wrapped(|ui| {
-        ui.label(
-            RichText::new(i18n.tr_args(
-                "war-segment",
-                &[
-                    ("ours", arg(state_name(i18n, world, s.ours))),
-                    ("theirs", arg(state_name(i18n, world, s.theirs))),
-                ],
-            ))
-            .font(sans(size::BODY)),
-        );
-        if !s.engaged {
-            bf_ui_kit::small(ui, &i18n.tr("war-quiet"));
+impl Cell {
+    fn new(text: String, tip: String) -> Self {
+        Self {
+            text,
+            tip,
+            tint: color::TEXT,
         }
-    });
-    // The power of each side and its six terms, on hover.
+    }
+
+    /// Nothing to say in this column.
+    fn none() -> Self {
+        Self {
+            text: "—".into(),
+            tip: String::new(),
+            tint: color::TEXT_MUTED,
+        }
+    }
+}
+
+/// The segments of a front, one a row, ours before theirs in each pair of numbers; what makes up
+/// each number is in its tip. The supply shows with the routes on (switch `supply_path`), and
+/// what was taken once either side went into the other's state.
+fn segments(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, f: &Front) {
+    let supplied = f.segments.iter().any(|s| s.route[0].is_some());
+    let into = |s: &Segment| s.into_theirs > 0.0 || s.into_ours > 0.0;
+    let taken = f.segments.iter().any(into);
+    let mut head = vec![
+        "war-seg-col-states",
+        "war-seg-col-power",
+        "war-seg-col-losses",
+        "war-seg-col-advance",
+        "war-seg-col-density",
+        "war-seg-col-dug",
+    ];
+    head.extend(supplied.then_some("war-seg-col-supply"));
+    head.extend(taken.then_some("war-seg-col-taken"));
+    bf_ui_kit::small(ui, &i18n.tr("war-segments-hint"));
+    egui::ScrollArea::horizontal()
+        .id_salt(("war-segments", &f.enemy))
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            egui::Grid::new(ui.scope_id().with(("war-segments", &f.enemy)))
+                .num_columns(head.len())
+                .spacing(vec2(space::MD, space::XS))
+                .min_row_height(0.0)
+                .striped(true)
+                .show(ui, |ui| {
+                    let cell = |ui: &mut Ui, c: Cell| {
+                        let text = RichText::new(c.text).font(sans(size::SMALL)).color(c.tint);
+                        let label = egui::Label::new(text).wrap_mode(egui::TextWrapMode::Extend);
+                        let shown = ui.add(label);
+                        if !c.tip.is_empty() {
+                            shown.on_hover_text(bf_ui_kit::tooltip_text(&c.tip));
+                        }
+                    };
+                    for h in &head {
+                        let tint = color::TEXT_MUTED;
+                        cell(
+                            ui,
+                            Cell {
+                                tint,
+                                ..Cell::new(i18n.tr(h), String::new())
+                            },
+                        );
+                    }
+                    ui.end_row();
+                    for s in &f.segments {
+                        let states = i18n.tr_args(
+                            "war-segment",
+                            &[
+                                ("ours", arg(state_name(i18n, world, s.ours))),
+                                ("theirs", arg(state_name(i18n, world, s.theirs))),
+                            ],
+                        );
+                        cell(ui, Cell::new(states, String::new()));
+                        cell(ui, segment_power(i18n, s));
+                        let lost = [s.losses[0], s.losses[1]].map(|n| i18n.int(n as i64));
+                        cell(ui, Cell::new(us_them(i18n, lost), String::new()));
+                        cell(ui, segment_advance(i18n, s));
+                        cell(ui, segment_density(i18n, v, s));
+                        cell(ui, segment_dug(i18n, v, s));
+                        if supplied {
+                            cell(ui, segment_route(i18n, world, s));
+                        }
+                        if taken {
+                            cell(ui, segment_taken(i18n, s));
+                        }
+                        ui.end_row();
+                    }
+                });
+        });
+}
+
+/// "9,3 / 12,9": ours, then theirs.
+fn us_them(i18n: &I18n, [ours, theirs]: [String; 2]) -> String {
+    i18n.tr_args(
+        "war-us-them",
+        &[("ours", arg(ours)), ("theirs", arg(theirs))],
+    )
+}
+
+/// The power of each side, and in the tip its six terms.
+fn segment_power(i18n: &I18n, s: &Segment) -> Cell {
     let terms = |side: usize| {
         s.terms[side]
             .iter()
@@ -1567,16 +1656,6 @@ fn segment(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, s: &Seg
             .collect::<Vec<_>>()
             .join("\n")
     };
-    let line = i18n.tr_args(
-        "war-segment-line",
-        &[
-            ("ours", arg(i18n.decimal(s.power[0], 1))),
-            ("theirs", arg(i18n.decimal(s.power[1], 1))),
-            ("lost", arg(i18n.int(s.losses[0] as i64))),
-            ("killed", arg(i18n.int(s.losses[1] as i64))),
-            ("advance", arg(km(i18n, s.advance_km))),
-        ],
-    );
     let tip = format!(
         "{}\n\n{}\n{}\n\n{}\n{}",
         i18n.tr("war-segment-even"),
@@ -1585,127 +1664,134 @@ fn segment(ui: &mut Ui, i18n: &I18n, world: Option<&World>, v: &WarView, s: &Seg
         i18n.tr("war-terms-theirs"),
         terms(1)
     );
-    ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL))).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&tip));
-    let width = ui.available_width().min(320.0);
-    for (share, key, tint) in [
-        (s.into_theirs, "war-into-theirs", color::ACCENT),
-        (s.into_ours, "war-into-ours", color::DANGER),
-    ] {
-        if share <= 0.0 {
-            continue;
-        }
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr_args(
-                key,
-                &[("share", arg(super::budget::pct(i18n, share * 100.0, 0)))],
-            ),
-        );
-        super::journal::bar(ui, share as f32, tint, width);
-    }
-    // The pace of the segment: how thick each side stands on its width, and how dug in it is.
-    if let Some([ours, theirs]) = s.density() {
-        ui.add(
-            egui::Label::new(
-                RichText::new(i18n.tr_args(
-                    "war-segment-density",
-                    &[
-                        ("width", arg(i18n.int(s.width_km.round() as i64))),
-                        ("ours", arg(i18n.int(ours.round() as i64))),
-                        ("theirs", arg(i18n.int(theirs.round() as i64))),
-                        ("full", arg(i18n.int(v.full_line_men_km.round() as i64))),
-                    ],
-                ))
-                .font(sans(size::SMALL))
-                .color(color::TEXT_MUTED),
-            )
-            .wrap(),
-        )
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-segment-density-tip")));
-    }
-    // The pace each side moved at here: its mobile class, with the share of its men in it.
-    if let Some(pace) = s.pace {
-        let side = |(m, share): (bf_sim::war::Mobility, f64)| {
-            use bf_sim::war::Mobility;
-            let key = match m {
-                Mobility::Static => "war-pace-static",
-                Mobility::Foot => "war-pace-foot",
-                Mobility::Light => "war-pace-light",
-                Mobility::Horse => "war-pace-horse",
-                Mobility::Wheeled => "war-pace-wheeled",
-                Mobility::Tracked => "war-pace-tracked",
-                Mobility::Ship => "war-pace-ship",
-                Mobility::Aircraft => "war-pace-aircraft",
-            };
-            if matches!(m, Mobility::Static | Mobility::Foot) || share <= 0.0 {
-                i18n.tr(key)
-            } else {
-                i18n.tr_args(
-                    "war-pace-share",
-                    &[
-                        ("pace", arg(i18n.tr(key))),
-                        ("share", arg(super::budget::pct(i18n, share * 100.0, 0))),
-                    ],
-                )
-            }
-        };
-        ui.add(
-            egui::Label::new(
-                RichText::new(i18n.tr_args(
-                    "war-segment-pace",
-                    &[("ours", arg(side(pace[0]))), ("theirs", arg(side(pace[1])))],
-                ))
-                .font(sans(size::SMALL))
-                .color(color::TEXT_MUTED),
-            )
-            .wrap(),
-        )
-        .on_hover_text(bf_ui_kit::tooltip_text(&i18n.tr("war-segment-pace-tip")));
-    }
-    segment_route(ui, i18n, world, s);
-    if v.dig_weeks > 0 && s.still_weeks > 0 {
-        bf_ui_kit::small(
-            ui,
-            &i18n.tr_args(
-                "war-segment-dug",
-                &[
-                    ("share", arg(super::budget::pct(i18n, s.dug * 100.0, 0))),
-                    ("weeks", Arg::Num(f64::from(s.still_weeks))),
-                    ("full", Arg::Num(f64::from(v.dig_weeks))),
-                ],
-            ),
-        );
-        super::journal::bar(ui, s.dug as f32, color::TEXT_MUTED, width);
-    }
+    let power = [s.power[0], s.power[1]].map(|x| i18n.decimal(x, 1));
+    Cell::new(us_them(i18n, power), tip)
 }
 
-/// FN1: the share of its need the route carries to our side of the segment, with its bottleneck
-/// or the sea leg, and the enemy's share; nothing with the switch off.
-fn segment_route(ui: &mut Ui, i18n: &I18n, world: Option<&World>, s: &Segment) {
-    let Some(r) = &s.route[0] else {
-        return;
-    };
-    let fill = |x: f64| arg(super::budget::pct(i18n, x * 100.0, 0));
-    let line = match &s.route[1] {
-        Some(t) => i18n.tr_args(
-            "war-segment-supply-both",
-            &[("ours", fill(r.fill)), ("theirs", fill(t.fill))],
-        ),
-        None => i18n.tr_args("war-segment-supply", &[("ours", fill(r.fill))]),
-    };
-    let tint = if r.fill < 0.999 {
-        color::ACCENT
+/// How far the segment moved in the week, and in the tip the pace each side moves at here: its
+/// mobile class, with the share of its men in it.
+fn segment_advance(i18n: &I18n, s: &Segment) -> Cell {
+    let text = if s.engaged {
+        km(i18n, s.advance_km)
     } else {
-        color::TEXT_MUTED
+        i18n.tr("war-quiet")
+    };
+    let Some(pace) = s.pace else {
+        return Cell::new(text, String::new());
+    };
+    let side = |(m, share): (bf_sim::war::Mobility, f64)| {
+        use bf_sim::war::Mobility;
+        let key = match m {
+            Mobility::Static => "war-pace-static",
+            Mobility::Foot => "war-pace-foot",
+            Mobility::Light => "war-pace-light",
+            Mobility::Horse => "war-pace-horse",
+            Mobility::Wheeled => "war-pace-wheeled",
+            Mobility::Tracked => "war-pace-tracked",
+            Mobility::Ship => "war-pace-ship",
+            Mobility::Aircraft => "war-pace-aircraft",
+        };
+        if matches!(m, Mobility::Static | Mobility::Foot) || share <= 0.0 {
+            i18n.tr(key)
+        } else {
+            i18n.tr_args(
+                "war-pace-share",
+                &[
+                    ("pace", arg(i18n.tr(key))),
+                    ("share", arg(super::budget::pct(i18n, share * 100.0, 0))),
+                ],
+            )
+        }
+    };
+    let line = i18n.tr_args(
+        "war-segment-pace",
+        &[("ours", arg(side(pace[0]))), ("theirs", arg(side(pace[1])))],
+    );
+    Cell::new(
+        text,
+        format!("{line}\n\n{}", i18n.tr("war-segment-pace-tip")),
+    )
+}
+
+/// How thick each side stands on the width of the segment.
+fn segment_density(i18n: &I18n, v: &WarView, s: &Segment) -> Cell {
+    let Some(men) = s.density() else {
+        return Cell::none();
+    };
+    let line = i18n.tr_args(
+        "war-segment-density",
+        &[
+            ("width", arg(i18n.int(s.width_km.round() as i64))),
+            ("full", arg(i18n.int(v.full_line_men_km.round() as i64))),
+        ],
+    );
+    Cell::new(
+        us_them(i18n, men.map(|x| i18n.int(x.round() as i64))),
+        format!("{line}\n\n{}", i18n.tr("war-segment-density-tip")),
+    )
+}
+
+/// How dug in the defenders are, and in the tip for how long the segment has held still.
+fn segment_dug(i18n: &I18n, v: &WarView, s: &Segment) -> Cell {
+    if v.dig_weeks == 0 || s.still_weeks == 0 {
+        return Cell::none();
+    }
+    Cell::new(
+        super::budget::pct(i18n, s.dug * 100.0, 0),
+        i18n.tr_args(
+            "war-segment-dug",
+            &[
+                ("weeks", Arg::Num(f64::from(s.still_weeks))),
+                ("full", Arg::Num(f64::from(v.dig_weeks))),
+            ],
+        ),
+    )
+}
+
+/// How far each side went into the other's state.
+fn segment_taken(i18n: &I18n, s: &Segment) -> Cell {
+    let (mut texts, mut tips) = (Vec::new(), Vec::new());
+    for (share, text, tip) in [
+        (s.into_theirs, "war-seg-into-theirs", "war-into-theirs"),
+        (s.into_ours, "war-seg-into-ours", "war-into-ours"),
+    ] {
+        if share > 0.0 {
+            let a = [("share", arg(super::budget::pct(i18n, share * 100.0, 0)))];
+            texts.push(i18n.tr_args(text, &a));
+            tips.push(i18n.tr_args(tip, &a));
+        }
+    }
+    if texts.is_empty() {
+        return Cell::none();
+    }
+    let mut cell = Cell::new(texts.join(" · "), tips.join("\n"));
+    if s.into_ours > 0.0 {
+        cell.tint = color::DANGER;
+    }
+    cell
+}
+
+/// FN1: the share of its need the route carries to each side of the segment, and in the tip our
+/// route, with its bottleneck or the sea leg.
+fn segment_route(i18n: &I18n, world: Option<&World>, s: &Segment) -> Cell {
+    let Some(r) = &s.route[0] else {
+        return Cell::none();
+    };
+    let fill = |x: f64| super::budget::pct(i18n, x * 100.0, 0);
+    let text = match &s.route[1] {
+        Some(t) => us_them(i18n, [fill(r.fill), fill(t.fill)]),
+        None => us_them(i18n, [fill(r.fill), "—".into()]),
     };
     let tip = format!(
         "{}\n\n{}",
         route_text(i18n, world, r),
         i18n.tr(route_tip(r))
     );
-    ui.add(egui::Label::new(RichText::new(line).font(sans(size::SMALL)).color(tint)).wrap())
-        .on_hover_text(bf_ui_kit::tooltip_text(&tip));
+    let mut cell = Cell::new(text, tip);
+    if r.fill < 0.999 {
+        cell.tint = color::ACCENT;
+    }
+    cell
 }
 
 /// What the supply and its route are; with MU1 the supply counts the depot's ammunition.

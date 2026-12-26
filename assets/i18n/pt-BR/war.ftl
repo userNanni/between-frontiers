@@ -339,7 +339,18 @@ war-segments-hide = Esconder { $count ->
 }
 war-segment = { $ours } – { $theirs }
 war-quiet = sem combate
-war-segment-line = Poder { $ours } nós, { $theirs } eles · baixas { $lost } nós, { $killed } eles · { $advance }
+war-us-them = { $ours } / { $theirs }
+war-segments-hint = Em cada par, nós e depois eles. O ponteiro sobre um número mostra o que está por trás dele.
+war-seg-col-states = Nosso estado – estado deles
+war-seg-col-power = Poder
+war-seg-col-losses = Baixas
+war-seg-col-advance = Avanço
+war-seg-col-density = Homens por km
+war-seg-col-dug = Entrincheirado
+war-seg-col-supply = Suprimento
+war-seg-col-taken = Tomado
+war-seg-into-theirs = { $share } do deles
+war-seg-into-ours = { $share } do nosso
 war-terms-ours = Nossos termos:
 war-terms-theirs = Termos deles:
 war-term = { $term }: { $value }
@@ -351,9 +362,9 @@ war-term-terrain = Terreno
 war-term-air = Ar
 war-into-theirs = Avançamos { $share } do estado deles; em 100 % ele passa a nós.
 war-into-ours = Eles avançaram { $share } do nosso estado; em 100 % ele passa a eles.
-war-segment-density = Frente de { $width } km · { $ours } homens por km nós, { $theirs } eles · linha cheia: { $full } por km
+war-segment-density = Frente de { $width } km · linha cheia: { $full } homens por km
 war-segment-density-tip = Quanto mais denso o defensor, mais devagar o atacante avança: diante de uma linha cheia, na velocidade de base; diante de uma linha cinco vezes mais densa, 25 vezes mais devagar; diante de uma linha rala, até 1,75 vez mais rápido. A largura é a fronteira entre os dois estados.
-war-segment-dug = Entrincheirado { $share }: parado há { $weeks ->
+war-segment-dug = Parado há { $weeks ->
     [one] { $weeks } semana
    *[other] { $weeks } semanas
 }; cheio em { N($full, "semana", "semanas") }, quando o terreno do defensor conta em dobro.
@@ -691,8 +702,6 @@ war-route-full = Rota: chega tudo o que a frente pede ({ $path }).
 war-route-short = Rota: chega { $fill } do que a frente pede; o gargalo é { $state } ({ $path }).
 war-route-short-sea = Rota: chega { $fill } do que a frente pede ({ $path }).
 war-route-cut = Sem rota desde a capital ou um porto: a frente vive com { $fill } do que pede, o que a tropa carrega e tira da terra.
-war-segment-supply = Suprimento: { $ours }
-war-segment-supply-both = Suprimento: { $ours } nosso, { $theirs } deles
 war-route-tip = O suprimento é a munição que o mercado entregou vezes o que a rota leva. A rota vai da capital, pelos estados que o país controla, até o estado da frente; a frente sem ligação por terra começa num porto, depois do mar. Em cada estado, o exército usa uma parte do transporte dele, dividida entre as rotas que passam ali. O gargalo é o estado cujo trecho leva menos.
 war-route-tip-depot = O suprimento é a munição que o mercado entregou, mais a que o depósito completou, vezes o que a rota leva. A rota vai da capital, pelos estados que o país controla, até o estado da frente; a frente sem ligação por terra começa num porto, depois do mar. Em cada estado, o exército usa uma parte do transporte dele, dividida entre as rotas que passam ali. O gargalo é o estado cujo trecho leva menos.
 war-supply-full = Suprimento: as rotas levam tudo o que a frente pede, { $need } t por semana em { $count ->

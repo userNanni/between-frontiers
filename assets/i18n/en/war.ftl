@@ -339,7 +339,18 @@ war-segments-hide = Hide { $count ->
 }
 war-segment = { $ours } – { $theirs }
 war-quiet = no fighting
-war-segment-line = Power { $ours } us, { $theirs } them · losses { $lost } us, { $killed } them · { $advance }
+war-us-them = { $ours } / { $theirs }
+war-segments-hint = In each pair, us and then them. Point at a number to see what is behind it.
+war-seg-col-states = Our state – their state
+war-seg-col-power = Power
+war-seg-col-losses = Losses
+war-seg-col-advance = Advance
+war-seg-col-density = Men per km
+war-seg-col-dug = Dug in
+war-seg-col-supply = Supply
+war-seg-col-taken = Taken
+war-seg-into-theirs = { $share } of theirs
+war-seg-into-ours = { $share } of ours
 war-terms-ours = Our terms:
 war-terms-theirs = Their terms:
 war-term = { $term }: { $value }
@@ -351,9 +362,9 @@ war-term-terrain = Terrain
 war-term-air = Air
 war-into-theirs = We advanced { $share } into their state; at 100% it passes to us.
 war-into-ours = They advanced { $share } into our state; at 100% it passes to them.
-war-segment-density = Front of { $width } km · { $ours } men per km us, { $theirs } them · full line: { $full } per km
+war-segment-density = Front of { $width } km · full line: { $full } men per km
 war-segment-density-tip = The denser the defender, the slower the attacker advances: against a full line, at the base speed; against a line five times as dense, 25 times slower; against a thin line, up to 1.75 times faster. The width is the border between the two states.
-war-segment-dug = Dug in { $share }: still for { $weeks ->
+war-segment-dug = Still for { $weeks ->
     [one] { $weeks } week
    *[other] { $weeks } weeks
 }; full at { N($full, "week", "weeks") }, when the defender's terrain counts double.
@@ -691,8 +702,6 @@ war-route-full = Route: all the front asks arrives ({ $path }).
 war-route-short = Route: { $fill } of what the front asks arrives; the bottleneck is { $state } ({ $path }).
 war-route-short-sea = Route: { $fill } of what the front asks arrives ({ $path }).
 war-route-cut = No route from the capital or a port: the front lives on { $fill } of what it asks, what the troops carry and take from the land.
-war-segment-supply = Supply: { $ours }
-war-segment-supply-both = Supply: { $ours } ours, { $theirs } theirs
 war-route-tip = Supply is the ammunition the market delivered times what the route carries. The route runs from the capital, through the states the country controls, to the front's state; a front with no land link starts at a port, after the sea. In each state the army uses a share of its transport, split among the routes that pass there. The bottleneck is the state whose leg carries least.
 war-route-tip-depot = Supply is the ammunition the market delivered, plus what the depot made up, times what the route carries. The route runs from the capital, through the states the country controls, to the front's state; a front with no land link starts at a port, after the sea. In each state the army uses a share of its transport, split among the routes that pass there. The bottleneck is the state whose leg carries least.
 war-supply-full = Supply: the routes carry all the front asks, { $need } t a week in { $count ->

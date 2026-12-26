@@ -35,6 +35,35 @@ fn settle(h: &mut egui_kittest::Harness<'_, bf_client::App>) {
     }
 }
 
+/// Whether the tip of the `k`-th text with `line` says `part`; the pointer stays on it.
+fn tip_at(
+    h: &mut egui_kittest::Harness<'_, bf_client::App>,
+    line: &str,
+    k: usize,
+    part: &str,
+) -> bool {
+    let query = || egui_kittest::kittest::by().label_contains(line);
+    if let Some(n) = h.query_all(query()).nth(k) {
+        n.scroll_to_me();
+    }
+    h.run_steps(6);
+    if let Some(n) = h.query_all(query()).nth(k) {
+        n.hover();
+    }
+    settle(h);
+    h.query_all(egui_kittest::kittest::by().label_contains(part))
+        .next()
+        .is_some()
+}
+
+/// Whether the tip of any text with `line` says `part`.
+fn tip_says(h: &mut egui_kittest::Harness<'_, bf_client::App>, line: &str, part: &str) -> bool {
+    let lines = h
+        .query_all(egui_kittest::kittest::by().label_contains(line))
+        .count();
+    (0..lines).any(|k| tip_at(h, line, k, part))
+}
+
 /// Poland at war with Czechoslovakia, with the segments opened: the pace each side advanced at
 /// on each segment, the Polish cavalry on one of them. The pace is not saved, so the game runs from the save until a
 /// week is fought and stops. Portuguese at 1600 × 900, English at 1280 × 720.
@@ -125,14 +154,16 @@ fn war_pace() {
         s.sim.step();
     }
     assert!(!s.world().war.fighting.last_week.is_empty(), "a front");
-    for (locale, size, tag, war, show, pace) in [
+    for (locale, size, tag, war, show, advance, pace, terms) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
             "Polônia",
             "Ver ",
+            ["ganhamos", "perdemos", "parada"],
             "passo da cavalaria",
+            "Nossos termos:",
         ),
         (
             "en",
@@ -140,7 +171,9 @@ fn war_pace() {
             "en-1280",
             "Poland",
             "Show ",
+            ["gained", "lost", "still"],
             "pace of the cavalry",
+            "Our terms:",
         ),
     ] {
         let home = user.join(tag);
@@ -155,39 +188,39 @@ fn war_pace() {
         settle(&mut h);
         press(&mut h, show);
         settle(&mut h);
-        // Run until a week is fought and the pace shows, then stop.
-        h.key_press(egui::Key::Space);
+        // Run by stretches until a week is fought and the tip of a segment's advance says the pace,
+        // then stay paused.
         let mut found = false;
-        for _ in 0..2400 {
-            std::thread::sleep(std::time::Duration::from_millis(10));
-            h.run_steps(1);
-            if h.query_all(egui_kittest::kittest::by().label_contains(pace))
-                .next()
-                .is_some()
-            {
+        for _ in 0..24 {
+            h.key_press(egui::Key::Space);
+            for _ in 0..100 {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                h.run_steps(1);
+            }
+            h.key_press(egui::Key::Space);
+            settle(&mut h);
+            if advance.iter().any(|a| tip_says(&mut h, a, pace)) {
                 found = true;
                 break;
             }
         }
-        h.key_press(egui::Key::Space);
-        settle(&mut h);
         if !found {
             shot(&mut h, THEME, &format!("323-war-pace-missing-{tag}"));
         }
         assert!(found, "the pace of a segment");
-        h.query_all(egui_kittest::kittest::by().label_contains(pace))
-            .next()
-            .unwrap()
-            .scroll_to_me();
-        settle(&mut h);
         shot(&mut h, THEME, &format!("323-war-pace-{tag}"));
-        // The tip of a segment's line: the men shared out evenly among the segments.
-        let line = if tag == "pt" { "Poder " } else { "Power " };
-        h.query_all(egui_kittest::kittest::by().label_contains(line))
-            .last()
-            .expect("a segment's line")
-            .hover();
-        settle(&mut h);
+        // The tip of a segment's power: its six terms on each side.
+        let mut power = false;
+        let pairs = h
+            .query_all(egui_kittest::kittest::by().label_contains(" / "))
+            .count();
+        for k in 0..pairs {
+            if tip_at(&mut h, " / ", k, terms) {
+                power = true;
+                break;
+            }
+        }
+        assert!(power, "the terms of a segment's power");
         shot(&mut h, THEME, &format!("323b-war-segment-tip-{tag}"));
     }
     // SAFETY: as above.
