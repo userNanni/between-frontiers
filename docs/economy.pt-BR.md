@@ -880,12 +880,13 @@ anos). "Claro" é p de permutação abaixo de 0,05 no país; por acaso seriam do
   níveis (−0,9 %, como nos outros janeiros) nem no PIB mundial (fevereiro de 1992 fica 1,8 % acima
   do de 1991).
 
-## A manutenção como reposição (MT1, duas chaves, desligadas)
+## A manutenção como reposição (MT1, duas chaves)
 
-Decisão do dono de 2026-12-25 (opção A): as duas entram desligadas, e nada liga num perfil sem a
-medida.
+Decisão do dono de 2026-12-25 (opção A): as duas entraram desligadas. Em 2026-12-26 o dono ligou
+`households_spend_spare` no perfil `rd1` (QD1; medidas em `rules-together.pt-BR.md`). A
+`upkeep_replaces_wear` segue desligada.
 
-Hoje o fundo de investimento recebe tudo o que as famílias não conseguem gastar e devolve 3 % do
+Sem elas, o fundo de investimento recebe tudo o que as famílias não conseguem gastar e devolve 3 % do
 saldo por semana numa manutenção que não conserta planta nenhuma; a planta se gasta em janeiro,
 tenha o fundo pago ou não.
 
