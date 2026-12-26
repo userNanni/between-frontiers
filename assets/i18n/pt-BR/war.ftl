@@ -662,14 +662,8 @@ war-fallout-theirs = { $state }: eles perderam { $share } da produtividade; cai 
 war-support-asked = Propôs a paz há { $weeks ->
     [1] 1 semana
    *[other] { $weeks } semanas
-}; pode propor de novo em { $again ->
-    [1] 1 semana
-   *[other] { $again } semanas
-}.
-war-support-first-ask = Ainda não propôs a paz: a primeira proposta só vem daqui a { $again ->
-    [1] 1 semana
-   *[other] { $again } semanas
-}, e a frente decide antes da mesa.
+}; pode propor de novo a partir de { $again }.
+war-support-first-ask = Ainda não propôs a paz: a primeira proposta só pode vir a partir de { $again }, e a frente decide antes da mesa.
 war-support-next-regime = Se cair, vem { $form }: é troca de regime, e a reputação de segurança cai à metade.
 war-support-next-cabinet = Se cair, só o gabinete cai: a forma de governo fica, sem corte de reputação.
 war-rebuild-ours = Reconstrução da nossa terra (níveis de volta, dos destruídos):
