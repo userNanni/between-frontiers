@@ -845,6 +845,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Metade dos escriturários das lojas de 1925 passa a ser gente de braço (entregador, carregador, ajudante), com a mesma equipe no total. Desligada, quase toda a equipe da loja é de escriturários.",
     ),
     (
+        "signed_treaties_enter",
+        "O tratado já assinado em 1º de janeiro de 1925, mas ainda sem valer, entra em vigor na sua data. No cenário é só o das Nove Potências, em agosto de 1925: as oito potências prometem não atacar a China e consultar as outras, e nenhuma promete defendê-la. Tratado assinado depois não entra sozinho. Precisa de `treaties_in_force`. Desligada, ele nunca entra.",
+    ),
+    (
         "small_market_wage_floor",
         "Um país pequeno demais para ter salário próprio usa o menor salário dos outros.",
     ),

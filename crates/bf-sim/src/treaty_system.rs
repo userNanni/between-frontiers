@@ -31,6 +31,26 @@ pub struct TreatySetup {
     pub government: Vec<u16>,
     /// The clause catalogue, for the negotiation table (`treaty_table`).
     pub clauses: Option<std::sync::Arc<crate::treaty::ClauseCatalogue>>,
+    /// `Switches::signed_treaties_enter`: the treaties already signed on the start date and the
+    /// day (ISO) each enters into force. Empty with the switch off.
+    pub entering: Vec<(String, crate::treaty::Agreement)>,
+}
+
+impl TreatySetup {
+    /// The treaties that entered into force since the step of the month before `date`.
+    pub fn entered(&self, date: laplace_schelling::Date) -> Vec<crate::treaty::Agreement> {
+        let last = if date.month == 1 {
+            laplace_schelling::Date::new(date.year - 1, 12, date.day)
+        } else {
+            laplace_schelling::Date::new(date.year, date.month - 1, date.day)
+        };
+        let (last, now) = (last.to_string(), date.to_string());
+        self.entering
+            .iter()
+            .filter(|(day, _)| *day > last && *day <= now)
+            .map(|(_, a)| a.clone())
+            .collect()
+    }
 }
 
 /// What one month of the agreements does.
@@ -44,6 +64,8 @@ pub struct Month {
     pub expire: Option<i32>,
     /// Agreements whose every clause passed its end (`Switches::treaty_terms`).
     pub lapsed: Vec<u32>,
+    /// Treaties that entered into force this month (`Switches::signed_treaties_enter`).
+    pub entered: Vec<crate::treaty::Agreement>,
     /// (from, to, amount): payments between treasuries, market indices, reference units.
     pub payments: Vec<(u16, u16, Fixed)>,
     /// (agreement, clause, by, value): payments a treasury could not make.
@@ -178,6 +200,9 @@ pub fn apply_month(world: &mut GameWorld, m: Month, date: laplace_schelling::Dat
     for id in m.lapsed {
         world.treaties.end(id, date.year);
     }
+    for a in m.entered {
+        world.treaties.sign(a);
+    }
     if let Some(d) = m.decay {
         world.treaties.decay_reputation(d);
     }
@@ -206,12 +231,16 @@ impl System<GameWorld> for TreatyMonth {
 
     fn compute(&self, ctx: &TickCtx, world: &GameWorld) -> Month {
         if world.treaties.agreements.is_empty() && world.treaties.reputation.is_empty() {
-            return Month::default();
+            return Month {
+                entered: self.setup.entered(ctx.date),
+                ..Month::default()
+            };
         }
         let mut m = month(world, &self.setup, self.tests, ctx.date);
         if self.terms {
             m.lapsed = world.treaties.lapsed(&ctx.date.to_string());
         }
+        m.entered = self.setup.entered(ctx.date);
         m
     }
 
