@@ -173,6 +173,7 @@ fn mobilization_level() {
             (
                 [
                     "Reservistas, até",
+                    "Poder em terra",
                     "0. Só o exército em serviço",
                     "1. Parcial (em vigor)",
                     "2. Ampla",
@@ -185,6 +186,7 @@ fn mobilization_level() {
             (
                 [
                     "Reservists, up to",
+                    "Land power",
                     "0. Only the army in service",
                     "1. Partial (in force)",
                     "2. Broad",
@@ -194,7 +196,7 @@ fn mobilization_level() {
                 "Move to level 3. General",
             )
         };
-        scroll(&mut h, table[2]);
+        scroll(&mut h, table[3]);
         let tab = format!("492-level-tab-{name}");
         shot(&mut h, "levels", &tab);
         failures.extend(missing(&h, &tab, FADE, &table.map(|t| (t, false))));

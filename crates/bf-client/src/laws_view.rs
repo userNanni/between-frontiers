@@ -12,8 +12,8 @@ use std::sync::{Arc, OnceLock};
 
 use bf_sim::game::{GameCommand, GameWorld};
 use bf_sim::politics::{
-    CATEGORIES, Combine, EFFECTS, InterestGroupsFile, LawsFile, LawsInForce, MovementsFile,
-    Politics, ScenarioLawsFile, Scope,
+    Bound, CATEGORIES, Combine, EFFECTS, GoalRef, InterestGroupsFile, LawsFile, LawsInForce,
+    Measure, MovementsFile, Politics, ScenarioLawsFile, Scope,
 };
 use bf_sim::polity::{self, Enactor, LawChangeRecord, MovementState, PoliticsState};
 use bf_sim::scenario::CountriesFile;
@@ -282,6 +282,27 @@ impl LawsView {
 
     pub fn movement_key(&self, kind: usize) -> &str {
         &self.politics.movements[kind].key
+    }
+
+    /// The movement that asks for the law `law` when `indicator` passes a bound: its kind, that
+    /// bound and its support, per mille. `None` when the catalogue has none or outside a campaign.
+    pub fn movement_for(&self, law: &str, indicator: usize) -> Option<(usize, i32, u16)> {
+        let live = self.live.as_ref()?;
+        let asks =
+            |g: &GoalRef| matches!(g, GoalRef::Law(l) if self.law_key(usize::from(*l)) == law);
+        let kind = self.politics.movements.iter().position(|k| asks(&k.goal))?;
+        let bound = self.politics.movements[kind]
+            .cause
+            .iter()
+            .find_map(|c| match c {
+                (Measure::Indicator(i), Bound::AtLeast(b)) if usize::from(*i) == indicator => {
+                    Some(*b)
+                }
+                _ => None,
+            })?;
+        let mut all = live.movements.iter();
+        let support = all.find(|(k, _)| usize::from(*k) == kind);
+        Some((kind, bound, support.map_or(0, |(_, m)| m.support)))
     }
 
     pub fn law_group(&self, law: usize) -> usize {

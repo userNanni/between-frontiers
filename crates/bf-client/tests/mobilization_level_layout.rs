@@ -44,6 +44,10 @@ struct Texts {
     pointer: &'static str,
     /// The tab's hint towards the journal, only with the switch off.
     hint: &'static str,
+    /// Nobody goes home within a tenth of the level.
+    slack: &'static str,
+    /// The table's column of what each level adds to the land power.
+    power: &'static str,
 }
 
 const TEXTS: [Texts; 2] = [
@@ -70,6 +74,8 @@ const TEXTS: [Texts; 2] = [
         button: "Mandar a reserva para casa",
         pointer: "se escolhe na aba Forças",
         hint: "abra Agendas",
+        slack: "mas ninguém volta para casa",
+        power: "Poder em terra",
     },
     Texts {
         locale: "en",
@@ -94,6 +100,8 @@ const TEXTS: [Texts; 2] = [
         button: "Send the reserve home",
         pointer: "is chosen in the Government's Forces tab",
         hint: "open Agendas",
+        slack: "but nobody goes home",
+        power: "Land power",
     },
 ];
 
@@ -184,6 +192,11 @@ fn promised(s: &Session, rules: &str, failures: &mut Vec<String>) -> Vec<i64> {
         }
     }
     // The scenario has to reach the ceiling, or the test proves nothing.
+    // The army in service is the measure of the land power.
+    let power: Vec<f64> = levels.steps.iter().filter_map(|x| x.power).collect();
+    if power.len() != men.len() || power[0] != 100.0 || power.iter().any(|p| *p < 0.0) {
+        failures.push(format!("the land power of the levels: {power:?}"));
+    }
     if !levels.capped {
         failures.push("the reserve of the scenario fits under the ceiling".into());
     }
@@ -297,6 +310,40 @@ fn going_home(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
             drop(h);
             let _ = std::fs::remove_dir_all(&user);
         }
+    }
+}
+
+/// The reservists under arms pass level 1, in force, by a twentieth: the tab says that nobody
+/// goes home, and not that they do. Leaves `s` with the reserve that makes it so.
+fn within_the_slack(s: &mut Session, rules: &str, failures: &mut Vec<String>) {
+    let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
+    let r = data.rules();
+    let (mil, peace) = r.war.as_ref().expect("war rules");
+    let share = peace
+        .mobilization
+        .as_ref()
+        .expect("levels")
+        .reserve_share(1);
+    let mine = |c: &bf_sim::game::CountryState| c.tag == war_rules::TAG;
+    let me = s.world().countries.iter().position(|(_, c)| mine(c));
+    let c = &mut s.sim.world_mut().war.countries[me.unwrap()];
+    let called = bf_sim::war::levels::called_men(mil, c);
+    c.reserve = called * 1000 * 20 / 21 / u64::from(share) - called;
+    for t in &TEXTS {
+        let case = format!("{} slack", t.locale);
+        let (mut h, user) = open(s, t.locale, "slack");
+        forces(&mut h);
+        if !has(&h, t.slack) || has(&h, t.home) {
+            failures.push(format!("{case}: no {:?}, or they go home", t.slack));
+        }
+        sizes(&mut h, &case, failures);
+        // Nobody passes the top level.
+        click(&mut h, t.level);
+        if !has(&h, t.confirm) || has(&h, t.slack) {
+            failures.push(format!("{case}: level 3 picked, and the line stays"));
+        }
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
     }
 }
 
@@ -427,7 +474,7 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
             h.key_press(egui::Key::J);
             h.run_steps(4);
             forces(&mut h);
-            for (text, wanted) in [(t.title, levels), (t.hint, !levels)] {
+            for (text, wanted) in [(t.title, levels), (t.hint, !levels), (t.power, levels)] {
                 if has(&h, text) != wanted {
                     failures.push(format!("{case}: tab {text:?}, wanted {wanted}"));
                 }
@@ -471,6 +518,11 @@ fn the_level_is_chosen_in_the_forces_tab_and_the_journal_leads_there() {
     // SAFETY: as above.
     unsafe { std::env::set_var("BF_RULES", &monthly) };
     going_home(&mut war_rules::at_war(&monthly), &monthly, &mut failures);
+    let mut session = war_rules::at_war(&on);
+    put(&mut session, 1);
+    // SAFETY: as above.
+    unsafe { std::env::set_var("BF_RULES", &on) };
+    within_the_slack(&mut session, &on, &mut failures);
     for rules in [&on, &monthly] {
         line_leaves_in_peace(rules, &mut failures);
     }

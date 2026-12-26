@@ -123,14 +123,21 @@ fn a_fear_short_of_panic() {
         .iter()
         .position(|(_, c)| c.tag == "USA")
         .expect("the United States");
-    w.confidence.markets[usa].investor = -550;
-    for (locale, size, name, tab, investors) in [
+    // The households in fear past the 1st of January, which moves the movement for the insurance.
+    while s.clock().date < Date::new(1927, 1, 10) {
+        s.sim.world_mut().confidence.markets[usa].household = -900;
+        s.sim.step();
+    }
+    let market = &mut s.sim.world_mut().confidence.markets[usa];
+    (market.investor, market.household) = (-550, -550);
+    for (locale, size, name, tab, investors, movement) in [
         (
             "pt-BR",
             egui::vec2(1920.0, 1080.0),
             "pt",
             "Moeda e dívida",
             "Investidores",
+            "Movimento pela garantia",
         ),
         (
             "pt-BR",
@@ -138,6 +145,7 @@ fn a_fear_short_of_panic() {
             "pt-1280",
             "Moeda e dívida",
             "Investidores",
+            "Movimento pela garantia",
         ),
         (
             "en",
@@ -145,6 +153,7 @@ fn a_fear_short_of_panic() {
             "en-1280",
             "Money and debt",
             "Investors",
+            "Movement for the guarantee",
         ),
     ] {
         let home = user.join(name);
@@ -157,6 +166,14 @@ fn a_fear_short_of_panic() {
         h.get_by_label(investors).scroll_to_me();
         h.run_steps(8);
         shot(&mut h, "confidence", &format!("243-confidence-fear-{name}"));
+        h.get_by_label(movement).scroll_to_me();
+        h.run_steps(8);
+        h.get_by_label(movement).hover();
+        for _ in 0..40 {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            h.run_steps(1);
+        }
+        shot(&mut h, "confidence", &format!("244-movement-{name}"));
     }
     let _ = std::fs::remove_dir_all(&user);
 }
