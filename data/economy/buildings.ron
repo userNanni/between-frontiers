@@ -7,168 +7,168 @@
 // Calibration pending (docs/economy.pt-BR.md).
 (
     buildings: [
-        (key: "grain_farm", group: "agriculture", resource: None, farm: Some("grain_farm"), methods: [
+        (key: "grain_farm", group: "agriculture", resource: None, farm: Some("grain_farm"), capital_years: Some(1.95), methods: [
             (key: "traditional", available_from: 1925, inputs: [("tools", 2)], outputs: [("grain", 6000)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "mechanized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30)], outputs: [("grain", 7800)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 270), ("fuel", 340)]), (switch: "tractor_harvest_by_source", outputs: [("grain", 6000)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "fertilized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30), ("fertilizer", 40)], outputs: [("grain", 10800)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 270), ("fuel", 340), ("fertilizer", 40)]), (switch: "tractor_harvest_by_source", outputs: [("grain", 9000)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "green_revolution", available_from: 1965, inputs: [("machinery", 8), ("fuel", 50), ("fertilizer", 90), ("chemicals", 10)], outputs: [("grain", 18000)], jobs: [("farm_laborer", 250), ("skilled_worker", 50), ("landowner", 20), ("engineer", 10)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("machinery", 270), ("fuel", 340), ("fertilizer", 90), ("chemicals", 10)]), (switch: "tractor_harvest_by_source", outputs: [("grain", 16200)])]),
         ]),
-        (key: "maize_farm", group: "agriculture", resource: None, farm: Some("maize_farm"), methods: [
+        (key: "maize_farm", group: "agriculture", resource: None, farm: Some("maize_farm"), capital_years: Some(1.95), methods: [
             (key: "traditional", available_from: 1925, inputs: [("tools", 2)], outputs: [("maize", 7500)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "mechanized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30)], outputs: [("maize", 9750)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 270), ("fuel", 340)]), (switch: "tractor_harvest_by_source", outputs: [("maize", 7500)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "fertilized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30), ("fertilizer", 40)], outputs: [("maize", 13500)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 270), ("fuel", 340), ("fertilizer", 40)]), (switch: "tractor_harvest_by_source", outputs: [("maize", 11250)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "green_revolution", available_from: 1965, inputs: [("machinery", 8), ("fuel", 50), ("fertilizer", 90), ("chemicals", 10)], outputs: [("maize", 22500)], jobs: [("farm_laborer", 250), ("skilled_worker", 50), ("landowner", 20), ("engineer", 10)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("machinery", 270), ("fuel", 340), ("fertilizer", 90), ("chemicals", 10)]), (switch: "tractor_harvest_by_source", outputs: [("maize", 20250)])]),
         ]),
-        (key: "rice_paddy", group: "agriculture", resource: None, farm: Some("rice_paddy"), methods: [
+        (key: "rice_paddy", group: "agriculture", resource: None, farm: Some("rice_paddy"), capital_years: Some(1.95), methods: [
             (key: "traditional", available_from: 1925, inputs: [("tools", 2)], outputs: [("rice", 5000)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "mechanized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30)], outputs: [("rice", 6500)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 135), ("fuel", 170)]), (switch: "tractor_harvest_by_source", outputs: [("rice", 5000)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "fertilized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30), ("fertilizer", 40)], outputs: [("rice", 9000)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 135), ("fuel", 170), ("fertilizer", 40)]), (switch: "tractor_harvest_by_source", outputs: [("rice", 7500)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "green_revolution", available_from: 1965, inputs: [("machinery", 8), ("fuel", 50), ("fertilizer", 90), ("chemicals", 10)], outputs: [("rice", 15000)], jobs: [("farm_laborer", 250), ("skilled_worker", 50), ("landowner", 20), ("engineer", 10)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("machinery", 135), ("fuel", 170), ("fertilizer", 90), ("chemicals", 10)]), (switch: "tractor_harvest_by_source", outputs: [("rice", 13500)])]),
         ]),
-        (key: "cotton_plantation", group: "agriculture", resource: None, farm: Some("cotton_plantation"), methods: [
+        (key: "cotton_plantation", group: "agriculture", resource: None, farm: Some("cotton_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("cotton", 585.4)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("cotton", 790.29)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("cotton", 1112.26)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "sugarcane_plantation", group: "agriculture", resource: None, farm: Some("sugarcane_plantation"), methods: [
+        (key: "sugarcane_plantation", group: "agriculture", resource: None, farm: Some("sugarcane_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("sugar", 3252.22)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("sugar", 4390.5)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("sugar", 6179.22)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "sugar_beet_farm", group: "agriculture", resource: None, farm: Some("sugar_beet_farm"), methods: [
+        (key: "sugar_beet_farm", group: "agriculture", resource: None, farm: Some("sugar_beet_farm"), capital_years: Some(1.95), methods: [
             (key: "traditional", available_from: 1925, inputs: [("tools", 2)], outputs: [("sugar", 3252.22)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "mechanized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30)], outputs: [("sugar", 4227.89)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 22), ("fuel", 27)]), (switch: "tractor_harvest_by_source", outputs: [("sugar", 3252.22)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "fertilized", available_from: 1925, inputs: [("tools", 6), ("machinery", 4), ("fuel", 30), ("fertilizer", 40)], outputs: [("sugar", 5854)], jobs: [("farm_laborer", 380), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("tools", 6), ("machinery", 22), ("fuel", 27), ("fertilizer", 40)]), (switch: "tractor_harvest_by_source", outputs: [("sugar", 4878.33)]), (switch: "tractor_hands_by_source", jobs: [("farm_laborer", 676), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)])]),
             (key: "green_revolution", available_from: 1965, inputs: [("machinery", 8), ("fuel", 50), ("fertilizer", 90), ("chemicals", 10)], outputs: [("sugar", 9756.67)], jobs: [("farm_laborer", 250), ("skilled_worker", 50), ("landowner", 20), ("engineer", 10)], under_switch: [(switch: "tractor_cost_by_source", inputs: [("machinery", 22), ("fuel", 27), ("fertilizer", 90), ("chemicals", 10)]), (switch: "tractor_harvest_by_source", outputs: [("sugar", 8781)])]),
         ]),
-        (key: "coffee_plantation", group: "agriculture", resource: None, farm: Some("coffee_plantation"), methods: [
+        (key: "coffee_plantation", group: "agriculture", resource: None, farm: Some("coffee_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("coffee", 585.4)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("coffee", 790.29)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("coffee", 1112.26)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "tea_plantation", group: "agriculture", resource: None, farm: Some("tea_plantation"), methods: [
+        (key: "tea_plantation", group: "agriculture", resource: None, farm: Some("tea_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("tea", 487.83)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("tea", 658.58)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("tea", 926.88)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "cocoa_plantation", group: "agriculture", resource: None, farm: Some("cocoa_plantation"), methods: [
+        (key: "cocoa_plantation", group: "agriculture", resource: None, farm: Some("cocoa_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("cocoa", 731.75)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("cocoa", 987.86)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("cocoa", 1390.32)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "rubber_plantation", group: "agriculture", resource: None, farm: Some("rubber_plantation"), methods: [
+        (key: "rubber_plantation", group: "agriculture", resource: None, farm: Some("rubber_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("natural_rubber", 250)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("natural_rubber", 337.5)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("natural_rubber", 475)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "tobacco_plantation", group: "agriculture", resource: None, farm: Some("tobacco_plantation"), methods: [
+        (key: "tobacco_plantation", group: "agriculture", resource: None, farm: Some("tobacco_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("tobacco", 487.83)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("tobacco", 658.57)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("tobacco", 926.88)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "fruit_plantation", group: "agriculture", resource: None, farm: Some("fruit_plantation"), methods: [
+        (key: "fruit_plantation", group: "agriculture", resource: None, farm: Some("fruit_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("fruit", 4878.33)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("fruit", 6585.75)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("fruit", 9268.83)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "fiber_plantation", group: "agriculture", resource: None, farm: Some("fiber_plantation"), methods: [
+        (key: "fiber_plantation", group: "agriculture", resource: None, farm: Some("fiber_plantation"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("plant_fibers", 1000)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("plant_fibers", 1350)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("plant_fibers", 1900)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "vineyard", group: "agriculture", resource: None, farm: Some("vineyard"), methods: [
+        (key: "vineyard", group: "agriculture", resource: None, farm: Some("vineyard"), capital_years: Some(1.95), methods: [
             (key: "smallholding", available_from: 1925, inputs: [("tools", 2)], outputs: [("beverages", 1951.33)], jobs: [("peasant", 850), ("farm_laborer", 100), ("landowner", 20), ("clergy", 5)]),
             (key: "plantation", available_from: 1925, inputs: [("tools", 4), ("transportation", 3)], outputs: [("beverages", 2634.3)], jobs: [("farm_laborer", 880), ("landowner", 30), ("clerk", 10), ("manager", 5)]),
             (key: "fertilized", available_from: 1935, inputs: [("tools", 5), ("transportation", 3), ("fertilizer", 30), ("chemicals", 5)], outputs: [("beverages", 3707.53)], jobs: [("farm_laborer", 650), ("landowner", 30), ("clerk", 15), ("engineer", 5), ("manager", 5)]),
         ]),
-        (key: "livestock_ranch", group: "agriculture", resource: None, farm: Some("livestock_ranch"), methods: [
+        (key: "livestock_ranch", group: "agriculture", resource: None, farm: Some("livestock_ranch"), capital_years: Some(1.95), methods: [
             (key: "open_range", available_from: 1925, inputs: [("tools", 1)], outputs: [("meat", 400), ("wool", 240)], jobs: [("farm_laborer", 600), ("landowner", 30), ("clergy", 2)]),
             (key: "feedlot", available_from: 1950, inputs: [("maize", 2500), ("machinery", 4), ("chemicals", 5)], outputs: [("meat", 1400)], jobs: [("farm_laborer", 300), ("skilled_worker", 40), ("landowner", 20), ("engineer", 5)]),
         ]),
-        (key: "dairy_farm", group: "agriculture", resource: None, farm: Some("dairy_farm"), methods: [
+        (key: "dairy_farm", group: "agriculture", resource: None, farm: Some("dairy_farm"), capital_years: Some(1.95), methods: [
             (key: "hand_milking", available_from: 1925, inputs: [("grain", 400), ("tools", 2)], outputs: [("dairy", 5056.25), ("meat", 161.8)], jobs: [("peasant", 500), ("farm_laborer", 200), ("landowner", 15)]),
             (key: "milking_machines", available_from: 1930, inputs: [("grain", 600), ("machinery", 4), ("electricity", 80)], outputs: [("dairy", 10112.5), ("meat", 242.7)], jobs: [("farm_laborer", 250), ("skilled_worker", 40), ("landowner", 15)]),
         ]),
-        (key: "forestry", group: "agriculture", resource: None, farm: Some("forestry"), methods: [
+        (key: "forestry", group: "agriculture", resource: None, farm: Some("forestry"), capital_years: Some(1.95), methods: [
             (key: "axe_and_saw", available_from: 1925, inputs: [("tools", 3)], outputs: [("timber", 30000)], jobs: [("laborer", 800), ("manager", 5), ("capitalist", 5)]),
             (key: "chainsaw", available_from: 1950, inputs: [("tools", 3), ("machinery", 3), ("fuel", 40)], outputs: [("timber", 80000)], jobs: [("laborer", 450), ("skilled_worker", 40), ("manager", 5), ("capitalist", 5)]),
         ]),
-        (key: "fishery", group: "agriculture", resource: None, farm: Some("fishery"), methods: [
+        (key: "fishery", group: "agriculture", resource: None, farm: Some("fishery"), capital_years: Some(1.95), methods: [
             (key: "sail_and_oar", available_from: 1925, inputs: [("tools", 2)], outputs: [("fish", 2417)], jobs: [("peasant", 700), ("farm_laborer", 100), ("capitalist", 5)]),
             (key: "steam_trawler", available_from: 1925, inputs: [("ships", 3), ("coal", 500)], outputs: [("fish", 8056.67)], jobs: [("laborer", 500), ("skilled_worker", 80), ("capitalist", 10)]),
             (key: "factory_ship", available_from: 1955, inputs: [("ships", 6), ("fuel", 900), ("electricity", 50)], outputs: [("fish", 22155.8)], jobs: [("laborer", 300), ("skilled_worker", 120), ("engineer", 10), ("capitalist", 10)]),
         ]),
-        (key: "coal_mine", group: "extraction", resource: Some("coal"), farm: None, methods: [
+        (key: "coal_mine", group: "extraction", resource: Some("coal"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("coal", 250000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("coal", 450000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("coal", 875000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "iron_mine", group: "extraction", resource: Some("iron_ore"), farm: None, methods: [
+        (key: "iron_mine", group: "extraction", resource: Some("iron_ore"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("iron_ore", 300000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("iron_ore", 540000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("iron_ore", 1.05e+06)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "copper_mine", group: "extraction", resource: Some("copper"), farm: None, methods: [
+        (key: "copper_mine", group: "extraction", resource: Some("copper"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("copper_ore", 2500)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("copper_ore", 4500)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("copper_ore", 8750)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "bauxite_mine", group: "extraction", resource: Some("bauxite"), farm: None, methods: [
+        (key: "bauxite_mine", group: "extraction", resource: Some("bauxite"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("bauxite", 60000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("bauxite", 108000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("bauxite", 210000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "gold_mine", group: "extraction", resource: Some("gold"), farm: None, methods: [
+        (key: "gold_mine", group: "extraction", resource: Some("gold"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("gold", 900)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("gold", 1620)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("gold", 3150)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "lead_zinc_mine", group: "extraction", resource: Some("lead_zinc"), farm: None, methods: [
+        (key: "lead_zinc_mine", group: "extraction", resource: Some("lead_zinc"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("lead_zinc_ore", 6000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("lead_zinc_ore", 10800)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("lead_zinc_ore", 21000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "tin_mine", group: "extraction", resource: Some("tin"), farm: None, methods: [
+        (key: "tin_mine", group: "extraction", resource: Some("tin"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("tin_ore", 500)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("tin_ore", 900)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("tin_ore", 1750)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "nickel_mine", group: "extraction", resource: Some("nickel"), farm: None, methods: [
+        (key: "nickel_mine", group: "extraction", resource: Some("nickel"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("nickel_ore", 900)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("nickel_ore", 1620)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("nickel_ore", 3150)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "manganese_mine", group: "extraction", resource: Some("manganese"), farm: None, methods: [
+        (key: "manganese_mine", group: "extraction", resource: Some("manganese"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("manganese_ore", 40000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("manganese_ore", 72000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("manganese_ore", 140000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "chromium_mine", group: "extraction", resource: Some("chromium"), farm: None, methods: [
+        (key: "chromium_mine", group: "extraction", resource: Some("chromium"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("chromite", 30000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("chromite", 54000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("chromite", 105000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "tungsten_mine", group: "extraction", resource: Some("tungsten"), farm: None, methods: [
+        (key: "tungsten_mine", group: "extraction", resource: Some("tungsten"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("tungsten_ore", 300)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("tungsten_ore", 540)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("tungsten_ore", 1050)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "sulfur_mine", group: "extraction", resource: Some("sulfur"), farm: None, methods: [
+        (key: "sulfur_mine", group: "extraction", resource: Some("sulfur"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("sulfur", 20000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("sulfur", 36000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("sulfur", 70000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "phosphate_mine", group: "extraction", resource: Some("phosphate"), farm: None, methods: [
+        (key: "phosphate_mine", group: "extraction", resource: Some("phosphate"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("phosphate_rock", 80000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("phosphate_rock", 144000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("phosphate_rock", 280000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "potash_mine", group: "extraction", resource: Some("potash"), farm: None, methods: [
+        (key: "potash_mine", group: "extraction", resource: Some("potash"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1925, inputs: [("tools", 4), ("explosives", 3)], outputs: [("potash", 30000)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("potash", 54000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("potash", 105000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "uranium_mine", group: "extraction", resource: Some("uranium"), farm: None, methods: [
+        (key: "uranium_mine", group: "extraction", resource: Some("uranium"), farm: None, capital_years: Some(1.95), methods: [
             // U4: before the bomb a uranium mine works for radium; the uranium comes out as a
             // by-product. Radium-226 and uranium-238 in equilibrium keep a fixed mass ratio,
             // (1,600 years over 4.468 billion) x (226 over 238) = 3.40e-7: a gram of radium to
@@ -182,21 +182,21 @@
             (key: "mechanized_mining", available_from: 1925, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("radium", 20761), ("uranium_ore", 90000)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("uranium_ore", 175000)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "rare_earth_mine", group: "extraction", resource: Some("rare_earths"), farm: None, methods: [
+        (key: "rare_earth_mine", group: "extraction", resource: Some("rare_earths"), farm: None, capital_years: Some(1.95), methods: [
             (key: "pick_and_shovel", available_from: 1950, inputs: [("tools", 4), ("explosives", 3)], outputs: [("rare_earth_ore", 400)], jobs: [("laborer", 850), ("skilled_worker", 60), ("manager", 8), ("capitalist", 5)]),
             (key: "mechanized_mining", available_from: 1950, inputs: [("tools", 4), ("explosives", 5), ("machinery", 6), ("electricity", 300)], outputs: [("rare_earth_ore", 720)], jobs: [("laborer", 550), ("skilled_worker", 150), ("engineer", 15), ("manager", 10), ("capitalist", 5)]),
             (key: "open_pit", available_from: 1950, inputs: [("explosives", 8), ("machinery", 10), ("fuel", 400)], outputs: [("rare_earth_ore", 1400)], jobs: [("laborer", 300), ("skilled_worker", 150), ("engineer", 20), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "oil_well", group: "extraction", resource: Some("oil"), farm: None, methods: [
+        (key: "oil_well", group: "extraction", resource: Some("oil"), farm: None, capital_years: Some(11.09), methods: [
             (key: "cable_tool", available_from: 1925, inputs: [("tools", 3), ("steel", 20)], outputs: [("crude_oil", 60000), ("natural_gas", 8000)], jobs: [("laborer", 400), ("skilled_worker", 100), ("engineer", 15), ("manager", 8), ("capitalist", 5)]),
             (key: "rotary_drilling", available_from: 1925, inputs: [("machinery", 6), ("steel", 40), ("fuel", 500)], outputs: [("crude_oil", 150000), ("natural_gas", 25000)], jobs: [("laborer", 250), ("skilled_worker", 150), ("engineer", 30), ("manager", 10), ("capitalist", 5)]),
             (key: "offshore", available_from: 1960, inputs: [("machinery", 12), ("steel", 120), ("fuel", 1500), ("ships", 4)], outputs: [("crude_oil", 300000), ("natural_gas", 60000)], jobs: [("laborer", 150), ("skilled_worker", 200), ("engineer", 60), ("manager", 12), ("capitalist", 5)]),
         ]),
-        (key: "gas_field", group: "extraction", resource: Some("natural_gas"), farm: None, methods: [
+        (key: "gas_field", group: "extraction", resource: Some("natural_gas"), farm: None, capital_years: Some(11.09), methods: [
             (key: "rotary_drilling", available_from: 1930, inputs: [("machinery", 6), ("steel", 40)], outputs: [("natural_gas", 200000)], jobs: [("laborer", 200), ("skilled_worker", 120), ("engineer", 30), ("manager", 10), ("capitalist", 5)]),
             (key: "offshore", available_from: 1965, inputs: [("machinery", 12), ("steel", 120), ("ships", 4)], outputs: [("natural_gas", 450000)], jobs: [("laborer", 120), ("skilled_worker", 160), ("engineer", 50), ("manager", 12), ("capitalist", 5)]),
         ]),
-        (key: "steel_mill", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "steel_mill", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.12), methods: [
             (key: "blast_furnace_open_hearth", available_from: 1925, inputs: [("iron_ore", 60000), ("coal", 50000)], outputs: [("steel", 30000)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "basic_oxygen", available_from: 1955, inputs: [("iron_ore", 70000), ("coal", 40000), ("chemicals", 200)], outputs: [("steel", 50000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "electric_arc", available_from: 1925, inputs: [("iron_ore", 30000), ("electricity", 25000), ("ferroalloys", 400)], outputs: [("steel", 30000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
@@ -206,36 +206,36 @@
             // public reports); gas at 10 MWh per 1,000 m³, as in the scorecard.
             (key: "direct_reduction", available_from: 1970, inputs: [("iron_ore", 45000), ("natural_gas", 8700), ("electricity", 20000), ("ferroalloys", 400)], outputs: [("steel", 30000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "aluminium_smelter", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "aluminium_smelter", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.12), methods: [
             (key: "hall_heroult", available_from: 1925, inputs: [("bauxite", 8000), ("electricity", 35000), ("coal", 1500), ("chemicals", 150)], outputs: [("aluminium", 2000)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "copper_smelter", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "copper_smelter", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.12), methods: [
             (key: "reverberatory", available_from: 1925, inputs: [("copper_ore", 3000), ("coal", 8000)], outputs: [("copper", 2900), ("sulfur", 500)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "flash_smelting", available_from: 1950, inputs: [("copper_ore", 5000), ("electricity", 8000)], outputs: [("copper", 4900), ("sulfur", 1500)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "base_metal_smelter", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "base_metal_smelter", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.12), methods: [
             (key: "reverberatory", available_from: 1925, inputs: [("lead_zinc_ore", 8000), ("tin_ore", 300), ("coal", 6000)], outputs: [("base_metals", 8000)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "electric_furnace", available_from: 1940, inputs: [("lead_zinc_ore", 12000), ("tin_ore", 500), ("electricity", 12000)], outputs: [("base_metals", 12000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "ferroalloy_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "ferroalloy_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.12), methods: [
             (key: "electric_furnace", available_from: 1925, inputs: [("manganese_ore", 8000), ("chromite", 4000), ("nickel_ore", 150), ("tungsten_ore", 30), ("electricity", 15000)], outputs: [("ferroalloys", 5000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "oil_refinery", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "oil_refinery", group: "heavy_industry", resource: None, farm: None, capital_years: Some(3.16), methods: [
             (key: "thermal_cracking", available_from: 1925, inputs: [("crude_oil", 100000), ("coal", 3000)], outputs: [("fuel", 80000), ("chemicals", 500)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "catalytic_cracking", available_from: 1937, inputs: [("crude_oil", 100000), ("electricity", 5000), ("chemicals", 300)], outputs: [("fuel", 90000), ("chemicals", 3000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "chemical_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "chemical_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "coal_chemistry", available_from: 1925, inputs: [("coal", 20000), ("sulfur", 3000), ("potash", 1000)], outputs: [("chemicals", 8000)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "petrochemistry", available_from: 1945, inputs: [("crude_oil", 15000), ("natural_gas", 8000), ("sulfur", 2000)], outputs: [("chemicals", 14000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "fertilizer_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "fertilizer_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "superphosphate", available_from: 1925, inputs: [("phosphate_rock", 20000), ("sulfur", 4000), ("potash", 3000)], outputs: [("fertilizer", 27300)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "haber_bosch", available_from: 1925, inputs: [("natural_gas", 20000), ("coal", 15000), ("electricity", 8000), ("phosphate_rock", 10000), ("potash", 4000)], outputs: [("fertilizer", 56875)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "explosives_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "explosives_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "chemical_synthesis", available_from: 1925, inputs: [("chemicals", 3000), ("sulfur", 800), ("fertilizer", 1500)], outputs: [("explosives", 5360)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "cement_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "cement_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.30), methods: [
             (key: "wet_kiln", available_from: 1925, inputs: [("coal", 30000)], outputs: [("cement", 120000)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "dry_kiln", available_from: 1960, inputs: [("coal", 18000), ("electricity", 8000)], outputs: [("cement", 200000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             // The same kiln fired with natural gas, at the same heat: 18,000 t of coal at
@@ -243,126 +243,126 @@
             // The market chooses between them by price.
             (key: "dry_kiln_gas", available_from: 1960, inputs: [("natural_gas", 12600), ("electricity", 8000)], outputs: [("cement", 200000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "rare_earth_refinery", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "rare_earth_refinery", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "solvent_extraction", available_from: 1955, inputs: [("rare_earth_ore", 300), ("chemicals", 2000), ("electricity", 5000)], outputs: [("electronic_components", 15200)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "nuclear_fuel_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "nuclear_fuel_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "gaseous_diffusion", available_from: 1945, inputs: [("uranium_ore", 200000), ("chemicals", 2000), ("electricity", 200000)], outputs: [("nuclear_fuel", 34100)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "centrifuge", available_from: 1970, inputs: [("uranium_ore", 200000), ("chemicals", 1500), ("electricity", 40000)], outputs: [("nuclear_fuel", 45466.7)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "synthetic_rubber_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "synthetic_rubber_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(0.82), methods: [
             (key: "emulsion_polymerization", available_from: 1931, inputs: [("chemicals", 4000), ("crude_oil", 6000), ("electricity", 4000)], outputs: [("synthetic_rubber", 4000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "plastics_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "plastics_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(0.82), methods: [
             (key: "bakelite", available_from: 1925, inputs: [("chemicals", 2500), ("coal", 3000)], outputs: [("plastics", 1500)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "polyethylene", available_from: 1939, inputs: [("crude_oil", 8000), ("natural_gas", 4000), ("electricity", 4000)], outputs: [("plastics", 6000)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "glassworks", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "glassworks", group: "light_industry", resource: None, farm: None, capital_years: Some(2.30), methods: [
             (key: "hand_blown", available_from: 1925, inputs: [("coal", 4000)], outputs: [("glass", 12587.5)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "float_glass", available_from: 1959, inputs: [("natural_gas", 3000), ("electricity", 2000)], outputs: [("glass", 37762.5)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "paper_mill", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "paper_mill", group: "light_industry", resource: None, farm: None, capital_years: Some(1.82), methods: [
             (key: "wood_pulp", available_from: 1925, inputs: [("timber", 30000), ("chemicals", 500), ("coal", 3000)], outputs: [("paper", 8746.15)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             // Steam for the pulp and the dryers raised with piped gas, at the same heat (3,000 t of
             // coal are 2,100 thousand m³), once long pipelines reach the mills.
             (key: "gas_heated", available_from: 1931, inputs: [("timber", 30000), ("chemicals", 500), ("natural_gas", 2100)], outputs: [("paper", 8746.15)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
         ]),
-        (key: "textile_mill", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "textile_mill", group: "light_industry", resource: None, farm: None, capital_years: Some(1.39), methods: [
             (key: "power_loom", available_from: 1925, inputs: [("cotton", 800), ("wool", 150), ("plant_fibers", 100), ("coal", 1500)], outputs: [("textiles", 1712.08)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "automatic_loom", available_from: 1925, inputs: [("cotton", 1300), ("wool", 250), ("plant_fibers", 150), ("electricity", 2500), ("machinery", 3)], outputs: [("textiles", 2910.54)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "garment_factory", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "garment_factory", group: "light_industry", resource: None, farm: None, capital_years: Some(0.24), methods: [
             (key: "workshop", available_from: 1925, inputs: [("textiles", 500), ("tools", 4)], outputs: [("clothes", 7779)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("textiles", 500), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("clothes", 15558)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("textiles", 500), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("clothes", 31116)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "food_industry", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "food_industry", group: "light_industry", resource: None, farm: None, capital_years: Some(1.47), methods: [
             (key: "canning", available_from: 1925, inputs: [("grain", 8000), ("meat", 500), ("fruit", 3000), ("sugar", 800), ("steel", 100)], outputs: [("processed_food", 6000)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "refrigeration", available_from: 1930, inputs: [("grain", 12000), ("meat", 1000), ("fruit", 5000), ("sugar", 1200), ("electricity", 3000), ("plastics", 50)], outputs: [("processed_food", 11000)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "furniture_workshop", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "furniture_workshop", group: "light_industry", resource: None, farm: None, capital_years: Some(0.52), methods: [
             (key: "workshop", available_from: 1925, inputs: [("timber", 4000), ("tools", 4)], outputs: [("furniture", 5579)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("timber", 4000), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("furniture", 11158)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("timber", 4000), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("furniture", 22316)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "household_goods_factory", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "household_goods_factory", group: "light_industry", resource: None, farm: None, capital_years: Some(1.16), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 80), ("glass", 100), ("base_metals", 20), ("tools", 4)], outputs: [("household_goods", 4917)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 80), ("glass", 100), ("base_metals", 20), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("household_goods", 9834)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 80), ("glass", 100), ("base_metals", 20), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("household_goods", 19668)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "tool_works", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "tool_works", group: "light_industry", resource: None, farm: None, capital_years: Some(0.84), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 400), ("ferroalloys", 20), ("tools", 4)], outputs: [("tools", 5069)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 400), ("ferroalloys", 20), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("tools", 10138)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 400), ("ferroalloys", 20), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("tools", 20276)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "pharmaceutical_plant", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "pharmaceutical_plant", group: "light_industry", resource: None, farm: None, capital_years: Some(2.33), methods: [
             (key: "workshop", available_from: 1925, inputs: [("chemicals", 600), ("glass", 100), ("tools", 4)], outputs: [("medicines", 5299)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("chemicals", 600), ("glass", 100), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("medicines", 10598)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("chemicals", 600), ("glass", 100), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("medicines", 21196)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "luxury_workshop", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "luxury_workshop", group: "light_industry", resource: None, farm: None, capital_years: Some(1.16), methods: [
             (key: "workshop", available_from: 1925, inputs: [("gold", 15), ("textiles", 30), ("furniture", 50), ("tools", 4)], outputs: [("luxury_goods", 5138)], jobs: [("laborer", 750), ("skilled_worker", 150), ("clerk", 40), ("manager", 10), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("gold", 15), ("textiles", 30), ("furniture", 50), ("tools", 6), ("machinery", 6), ("electricity", 3000)], outputs: [("luxury_goods", 10276)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("gold", 15), ("textiles", 30), ("furniture", 50), ("machinery", 12), ("electronic_components", 10), ("electricity", 6000)], outputs: [("luxury_goods", 20552)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "machinery_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "machinery_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(0.76), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 1200), ("ferroalloys", 50), ("tools", 20), ("tools", 8)], outputs: [("machinery", 8393)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 1200), ("ferroalloys", 50), ("tools", 20), ("tools", 8), ("machinery", 8), ("electricity", 6000)], outputs: [("machinery", 16786)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 1200), ("ferroalloys", 50), ("tools", 20), ("machinery", 15), ("computers", 5), ("electronic_components", 20), ("electricity", 10000)], outputs: [("machinery", 33572)], jobs: [("laborer", 150), ("skilled_worker", 350), ("engineer", 120), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "engine_works", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "engine_works", group: "heavy_industry", resource: None, farm: None, capital_years: Some(0.76), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 900), ("aluminium", 60), ("ferroalloys", 40), ("tools", 8)], outputs: [("engines", 8648)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 900), ("aluminium", 60), ("ferroalloys", 40), ("tools", 8), ("machinery", 8), ("electricity", 6000)], outputs: [("engines", 17296)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 900), ("aluminium", 60), ("ferroalloys", 40), ("machinery", 15), ("computers", 5), ("electronic_components", 20), ("electricity", 10000)], outputs: [("engines", 34592)], jobs: [("laborer", 150), ("skilled_worker", 350), ("engineer", 120), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "electrical_works", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "electrical_works", group: "heavy_industry", resource: None, farm: None, capital_years: Some(1.14), methods: [
             (key: "workshop", available_from: 1925, inputs: [("copper", 300), ("steel", 300), ("plastics", 30), ("tools", 8)], outputs: [("electrical_equipment", 8998)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("copper", 300), ("steel", 300), ("plastics", 30), ("tools", 8), ("machinery", 8), ("electricity", 6000)], outputs: [("electrical_equipment", 17996)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("copper", 300), ("steel", 300), ("plastics", 30), ("machinery", 15), ("computers", 5), ("electronic_components", 20), ("electricity", 10000)], outputs: [("electrical_equipment", 35992)], jobs: [("laborer", 150), ("skilled_worker", 350), ("engineer", 120), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "automobile_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "automobile_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(0.79), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 1000), ("engines", 300), ("glass", 100), ("natural_rubber", 60), ("electrical_equipment", 80), ("tools", 8)], outputs: [("automobiles", 9028)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 1000), ("engines", 300), ("glass", 100), ("natural_rubber", 60), ("electrical_equipment", 80), ("tools", 8), ("machinery", 8), ("electricity", 6000)], outputs: [("automobiles", 18056)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 1000), ("engines", 300), ("glass", 100), ("synthetic_rubber", 60), ("electrical_equipment", 80), ("machinery", 15), ("computers", 5), ("electronic_components", 20), ("electricity", 10000)], outputs: [("automobiles", 36112)], jobs: [("laborer", 150), ("skilled_worker", 350), ("engineer", 120), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "rolling_stock_works", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "rolling_stock_works", group: "heavy_industry", resource: None, farm: None, capital_years: Some(1.45), methods: [
             (key: "workshop", available_from: 1925, inputs: [("steel", 1500), ("engines", 150), ("timber", 500), ("tools", 8)], outputs: [("rolling_stock", 8678)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 1500), ("engines", 150), ("timber", 500), ("tools", 8), ("machinery", 8), ("electricity", 6000)], outputs: [("rolling_stock", 17356)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 1500), ("engines", 150), ("timber", 500), ("machinery", 15), ("computers", 5), ("electronic_components", 20), ("electricity", 10000)], outputs: [("rolling_stock", 34712)], jobs: [("laborer", 150), ("skilled_worker", 350), ("engineer", 120), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "shipyard", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "shipyard", group: "heavy_industry", resource: None, farm: None, capital_years: Some(1.45), methods: [
             (key: "riveted_hull", available_from: 1925, inputs: [("steel", 3000), ("engines", 300), ("timber", 1000)], outputs: [("ships", 9820)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "welded_hull", available_from: 1938, inputs: [("steel", 3500), ("engines", 400), ("electricity", 6000)], outputs: [("ships", 17676)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "aircraft_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "aircraft_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(1.45), methods: [
             (key: "wood_and_fabric", available_from: 1925, inputs: [("timber", 800), ("textiles", 100), ("engines", 300)], outputs: [("aircraft", 8580)], jobs: [("laborer", 600), ("skilled_worker", 250), ("engineer", 30), ("clerk", 40), ("manager", 15), ("capitalist", 5)]),
             (key: "all_metal", available_from: 1933, inputs: [("aluminium", 300), ("engines", 450), ("electrical_equipment", 80)], outputs: [("aircraft", 17160)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)]),
             // The jet's instruments and radio of the 1940s were vacuum-tube electrical equipment;
             // electronic components come in 1950 (the quantity is kept, an estimate).
             (key: "jet", available_from: 1950, inputs: [("aluminium", 500), ("engines", 700), ("electrical_equipment", 150), ("ferroalloys", 80)], outputs: [("aircraft", 30506.7)], jobs: [("laborer", 150), ("skilled_worker", 380), ("engineer", 150), ("clerk", 80), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "electronics_plant", group: "heavy_industry", resource: None, farm: None, methods: [
+        (key: "electronics_plant", group: "heavy_industry", resource: None, farm: None, capital_years: Some(1.14), methods: [
             (key: "vacuum_tubes", available_from: 1925, inputs: [("glass", 200), ("copper", 100), ("base_metals", 30), ("electricity", 3000)], outputs: [("consumer_electronics", 7955)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "transistors", available_from: 1955, inputs: [("chemicals", 300), ("copper", 120), ("electricity", 6000), ("plastics", 120)], outputs: [("consumer_electronics", 15910), ("electronic_components", 9943.75)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
             (key: "integrated_circuits", available_from: 1965, inputs: [("chemicals", 500), ("copper", 150), ("electricity", 12000), ("plastics", 200), ("rare_earth_ore", 5)], outputs: [("consumer_electronics", 26516.7), ("electronic_components", 33145.8), ("computers", 2651.67)], jobs: [("laborer", 150), ("skilled_worker", 300), ("engineer", 200), ("clerk", 100), ("manager", 25), ("capitalist", 5)]),
         ]),
-        (key: "appliance_factory", group: "light_industry", resource: None, farm: None, methods: [
+        (key: "appliance_factory", group: "light_industry", resource: None, farm: None, capital_years: Some(1.14), methods: [
             (key: "assembly_line", available_from: 1925, inputs: [("steel", 500), ("electrical_equipment", 150), ("plastics", 20), ("electricity", 3000)], outputs: [("appliances", 5360)], jobs: [("laborer", 450), ("skilled_worker", 300), ("engineer", 20), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
             (key: "automation", available_from: 1970, inputs: [("steel", 600), ("electrical_equipment", 200), ("plastics", 80), ("electronic_components", 30), ("electricity", 5000)], outputs: [("appliances", 13400)], jobs: [("laborer", 200), ("skilled_worker", 350), ("engineer", 60), ("clerk", 80), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "small_arms_factory", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "small_arms_factory", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("steel", 300), ("timber", 50), ("tools", 10)], outputs: [("small_arms", 6920)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("steel", 300), ("timber", 50), ("tools", 10), ("machinery", 8), ("electricity", 5000)], outputs: [("small_arms", 17300)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "munitions_plant", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "munitions_plant", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("explosives", 400), ("base_metals", 200), ("copper", 80)], outputs: [("ammunition", 8340)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("explosives", 400), ("base_metals", 200), ("copper", 80), ("machinery", 8), ("electricity", 5000)], outputs: [("ammunition", 20850)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "artillery_foundry", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "artillery_foundry", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("steel", 900), ("ferroalloys", 60)], outputs: [("artillery", 7410)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("steel", 900), ("ferroalloys", 60), ("machinery", 8), ("electricity", 5000)], outputs: [("artillery", 18525)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "armor_plant", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "armor_plant", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("steel", 1500), ("engines", 300), ("ferroalloys", 120)], outputs: [("armored_vehicles", 8220)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("steel", 1500), ("engines", 300), ("ferroalloys", 120), ("machinery", 8), ("electricity", 5000)], outputs: [("armored_vehicles", 20550)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
@@ -376,15 +376,15 @@
         // 157 t per $1 M, a bulk carrier's ratio. A modern destroyer (Arleigh Burke IIA:
         // $1.84 bn at FY2011 prices, about 6,600 t light) is near 1.6 t per $1 M; the century
         // keeps the 1942 ratio, an upper bound after 1960 (docs/economy.pt-BR.md, "Aço").
-        (key: "naval_yard", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "naval_yard", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("steel", 360), ("engines", 500), ("ferroalloys", 200), ("electrical_equipment", 100)], outputs: [("warships", 10220)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("steel", 280), ("engines", 500), ("ferroalloys", 200), ("electrical_equipment", 100), ("machinery", 8), ("electricity", 5000)], outputs: [("warships", 25550)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "military_aircraft_plant", group: "military_industry", resource: None, farm: None, methods: [
+        (key: "military_aircraft_plant", group: "military_industry", resource: None, farm: None, capital_years: Some(1.33), methods: [
             (key: "arsenal", available_from: 1925, inputs: [("aluminium", 400), ("engines", 500), ("electrical_equipment", 80)], outputs: [("military_aircraft", 10500)], jobs: [("laborer", 500), ("skilled_worker", 350), ("engineer", 40), ("clerk", 50), ("manager", 15), ("capitalist", 5)]),
             (key: "mass_production", available_from: 1935, inputs: [("aluminium", 400), ("engines", 500), ("electrical_equipment", 80), ("machinery", 8), ("electricity", 5000)], outputs: [("military_aircraft", 26250)], jobs: [("laborer", 300), ("skilled_worker", 420), ("engineer", 80), ("clerk", 70), ("manager", 20), ("capitalist", 5)]),
         ]),
-        (key: "power_plant", group: "energy", resource: None, farm: None, methods: [
+        (key: "power_plant", group: "energy", resource: None, farm: None, capital_years: Some(11.01), methods: [
             (key: "coal_fired", available_from: 1925, inputs: [("coal", 60000)], outputs: [("electricity", 120000)], jobs: [("laborer", 200), ("skilled_worker", 200), ("engineer", 40), ("clerk", 20), ("manager", 10), ("capitalist", 5)]),
             (key: "oil_fired", available_from: 1925, inputs: [("fuel", 35000)], outputs: [("electricity", 130000)], jobs: [("laborer", 200), ("skilled_worker", 200), ("engineer", 40), ("clerk", 20), ("manager", 10), ("capitalist", 5)]),
             (key: "gas_fired", available_from: 1950, inputs: [("natural_gas", 45000)], outputs: [("electricity", 150000)], jobs: [("laborer", 200), ("skilled_worker", 200), ("engineer", 40), ("clerk", 20), ("manager", 10), ("capitalist", 5)]),
@@ -397,19 +397,19 @@
         // tonnage (17.8 of 58.8 M gross tons oil-burning, Lloyd's Register via Transportation
         // and Communication in the United States 1925, pp. 534-535; public domain). The coal they
         // no longer burn is replaced at the same energy (coal 7.0, oil 11.63 MWh/t).
-        (key: "railway", group: "infrastructure", resource: None, farm: None, methods: [
+        (key: "railway", group: "infrastructure", resource: None, farm: None, capital_years: Some(14.16), methods: [
             (key: "steam_railway", available_from: 1925, inputs: [("coal", 13350), ("fuel", 990), ("rolling_stock", 30), ("steel", 200)], outputs: [("transportation", 9000)], jobs: [("laborer", 500), ("skilled_worker", 250), ("engineer", 20), ("clerk", 80), ("manager", 15), ("capitalist", 5)]),
             (key: "diesel_railway", available_from: 1935, inputs: [("fuel", 6000), ("rolling_stock", 40), ("steel", 200)], outputs: [("transportation", 14000)], jobs: [("laborer", 300), ("skilled_worker", 300), ("engineer", 30), ("clerk", 80), ("manager", 15), ("capitalist", 5)]),
             (key: "electric_railway", available_from: 1925, inputs: [("electricity", 30000), ("rolling_stock", 40), ("copper", 20)], outputs: [("transportation", 14000)], jobs: [("laborer", 300), ("skilled_worker", 300), ("engineer", 40), ("clerk", 80), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "road_transport", group: "infrastructure", resource: None, farm: None, methods: [
+        (key: "road_transport", group: "infrastructure", resource: None, farm: None, capital_years: Some(1.18), methods: [
             (key: "road_haulage", available_from: 1925, inputs: [("fuel", 4000), ("automobiles", 60), ("natural_rubber", 20)], outputs: [("transportation", 8000)], jobs: [("laborer", 600), ("skilled_worker", 150), ("clerk", 60), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "port", group: "infrastructure", resource: None, farm: None, methods: [
+        (key: "port", group: "infrastructure", resource: None, farm: None, capital_years: Some(6.35), methods: [
             (key: "break_bulk", available_from: 1925, inputs: [("ships", 10), ("coal", 2100), ("fuel", 540)], outputs: [("transportation", 10000)], jobs: [("laborer", 800), ("skilled_worker", 100), ("clerk", 80), ("manager", 15), ("capitalist", 5)]),
             (key: "containers", available_from: 1960, inputs: [("ships", 15), ("fuel", 4000), ("machinery", 8), ("electricity", 4000)], outputs: [("transportation", 30000)], jobs: [("laborer", 250), ("skilled_worker", 250), ("engineer", 20), ("clerk", 80), ("manager", 15), ("capitalist", 5)]),
         ]),
-        (key: "trade_center", group: "services", resource: None, farm: None, methods: [
+        (key: "trade_center", group: "services", resource: None, farm: None, capital_years: Some(0.75), methods: [
             (key: "shops", available_from: 1925, inputs: [("paper", 30), ("transportation", 200)], outputs: [("services", 6000)], jobs: [("clerk", 700), ("laborer", 200), ("manager", 40), ("capitalist", 20)], under_switch: [(switch: "shop_staff_by_census", jobs: [("clerk", 350), ("laborer", 550), ("manager", 40), ("capitalist", 20)])]),
             (key: "department_stores", available_from: 1925, inputs: [("paper", 40), ("transportation", 300), ("electricity", 1500)], outputs: [("services", 9000)], jobs: [("clerk", 650), ("laborer", 150), ("manager", 50), ("capitalist", 20)], under_switch: [(switch: "shop_staff_by_census", jobs: [("clerk", 325), ("laborer", 475), ("manager", 50), ("capitalist", 20)])]),
             // The supermarket of the 1950s checked out by hand: no computer. The computerized,
@@ -417,32 +417,32 @@
             // supermarket, Troy, Ohio, June 1974): a later method, left for when it is sourced.
             (key: "supermarkets", available_from: 1955, inputs: [("paper", 50), ("transportation", 400), ("electricity", 3000), ("plastics", 60)], outputs: [("services", 15000)], jobs: [("clerk", 550), ("laborer", 150), ("manager", 60), ("capitalist", 20)]),
         ]),
-        (key: "bank", group: "services", resource: None, farm: None, methods: [
+        (key: "bank", group: "services", resource: None, farm: None, capital_years: Some(1.18), methods: [
             (key: "ledger_banking", available_from: 1925, inputs: [("paper", 80)], outputs: [("finance", 3000)], jobs: [("clerk", 750), ("professional", 100), ("manager", 80), ("capitalist", 40)], under_switch: [(switch: "bank_output_by_census", outputs: [("finance", 18000)])]),
             (key: "computerized_banking", available_from: 1960, inputs: [("paper", 60), ("computers", 10), ("electricity", 2000)], outputs: [("finance", 8000)], jobs: [("clerk", 500), ("professional", 200), ("engineer", 50), ("manager", 100), ("capitalist", 40)], under_switch: [(switch: "bank_output_by_census", outputs: [("finance", 48000)])]),
         ]),
-        (key: "telecom_exchange", group: "services", resource: None, farm: None, methods: [
+        (key: "telecom_exchange", group: "services", resource: None, farm: None, capital_years: Some(4.38), methods: [
             (key: "telegraph_telephone", available_from: 1925, inputs: [("copper", 30), ("electrical_equipment", 20)], outputs: [("telecommunications", 3000)], jobs: [("clerk", 600), ("skilled_worker", 200), ("engineer", 30), ("manager", 20), ("capitalist", 5)]),
             (key: "automatic_exchange", available_from: 1925, inputs: [("copper", 40), ("electrical_equipment", 40), ("electricity", 1500)], outputs: [("telecommunications", 6000)], jobs: [("clerk", 300), ("skilled_worker", 300), ("engineer", 60), ("manager", 20), ("capitalist", 5)]),
             (key: "digital_network", available_from: 1975, inputs: [("electronic_components", 60), ("computers", 20), ("electricity", 3000)], outputs: [("telecommunications", 20000)], jobs: [("clerk", 200), ("skilled_worker", 250), ("engineer", 200), ("manager", 25), ("capitalist", 5)]),
         ]),
         // The building trade: turns materials and labour into construction points for the queue
         // of works (docs/state.pt-BR.md). Every new level waits for its points.
-        (key: "construction_sector", group: "infrastructure", resource: None, farm: None, methods: [
+        (key: "construction_sector", group: "infrastructure", resource: None, farm: None, capital_years: Some(0.56), methods: [
             (key: "hand_construction", available_from: 1925, inputs: [("timber", 6000), ("cement", 780), ("steel", 200), ("tools", 80)], outputs: [("construction", 9000)], jobs: [("laborer", 750), ("skilled_worker", 150), ("engineer", 10), ("clerk", 50), ("manager", 25), ("capitalist", 5)]),
             (key: "mechanized_construction", available_from: 1925, inputs: [("timber", 5000), ("cement", 1560), ("steel", 500), ("machinery", 50), ("fuel", 800), ("tools", 50)], outputs: [("construction", 16000)], jobs: [("laborer", 400), ("skilled_worker", 300), ("engineer", 30), ("clerk", 60), ("manager", 25), ("capitalist", 5)]),
         ]),
         // City housing: rented by the urban professions (need `urban_housing`), built by private
         // capital and by the state. Its capacity limits migration to the city.
-        (key: "urban_housing", group: "services", resource: None, farm: None, methods: [
+        (key: "urban_housing", group: "services", resource: None, farm: None, capital_years: Some(16.96), methods: [
             (key: "tenements", available_from: 1925, inputs: [("timber", 300), ("cement", 39)], outputs: [("housing", 5000)], jobs: [("laborer", 20), ("skilled_worker", 5), ("clerk", 5)]),
         ]),
         // Public services: the state builds them, buys all they make and pays all their value
         // added as wages. Schools speed literacy, hospitals lower mortality.
-        (key: "school", group: "services", resource: None, farm: None, public: true, methods: [
+        (key: "school", group: "services", resource: None, farm: None, public: true, capital_years: Some(7.00), methods: [
             (key: "classroom", available_from: 1925, inputs: [("paper", 20), ("furniture", 20), ("services", 50)], outputs: [("schooling", 24000)], jobs: [("professional", 800), ("clerk", 100), ("laborer", 100)]),
         ]),
-        (key: "hospital", group: "services", resource: None, farm: None, public: true, methods: [
+        (key: "hospital", group: "services", resource: None, farm: None, public: true, capital_years: Some(3.31), methods: [
             // Radium for the treatment of cancer (U4): the world made some 24 g a year about 1925
             // (Oolen 20 g, Minerals Yearbook 1930, p. 873; Jachymov 3 to 4 g, 1934, p. 503).
             // Method quantities are at productivity 1: the game's 3,615 hospital levels of 1925
@@ -464,7 +464,7 @@
         // is about $8.4 M a level a year at productivity 1 (job weight 2.64 x about $61 a week
         // per unit of productivity in 1926 and 1955 in the model): 6,600 lots of $1,000. Output:
         // pay plus instruments, so that the bill (output at the price of research) is the cost.
-        (key: "laboratory", group: "services", resource: None, farm: None, public: true, methods: [
+        (key: "laboratory", group: "services", resource: None, farm: None, public: true, capital_years: Some(0.91), methods: [
             (key: "research_institute", available_from: 1925, inputs: [("electrical_equipment", 2800), ("machinery", 1200), ("tools", 650), ("chemicals", 800), ("paper", 160), ("services", 1100)], outputs: [("research", 15000)], jobs: [("engineer", 450), ("professional", 350), ("clerk", 100), ("laborer", 100)]),
             // The computer as a gain in efficiency (`Switches::computer_efficiency`): the same staff
             // and instruments with computers make more research. Design values, not from a source:
@@ -488,10 +488,10 @@
         // table 6.1). University: 12 students per teacher and laboratories and libraries, about
         // five times a primary pupil (calibrated within the 2 to 26 of Psacharopoulos, Tan and
         // Jimenez 1986, table 9, and the OECD's 1.2-1.7). docs/population.pt-BR.md.
-        (key: "secondary_school", group: "services", resource: None, farm: None, public: true, methods: [
+        (key: "secondary_school", group: "services", resource: None, farm: None, public: true, capital_years: Some(7.00), methods: [
             (key: "secondary_classes", available_from: 1925, inputs: [("paper", 20), ("furniture", 15), ("services", 60)], outputs: [("secondary_schooling", 12000)], jobs: [("professional", 600), ("clerk", 100), ("laborer", 100)]),
         ]),
-        (key: "university", group: "services", resource: None, farm: None, public: true, methods: [
+        (key: "university", group: "services", resource: None, farm: None, public: true, capital_years: Some(7.00), methods: [
             (key: "lecture_halls", available_from: 1925, inputs: [("paper", 20), ("furniture", 20), ("services", 200)], outputs: [("higher_education", 6000)], jobs: [("professional", 500), ("clerk", 150), ("laborer", 150)]),
             // With computers (`Switches::computer_efficiency`), design values: +20 % with the
             // electronic computer, +50 % with the personal computer, +100 % with deep learning.
@@ -528,7 +528,7 @@
         // (measured in the tick), so the data are those figures over 7.25, inputs and outputs
         // alike: 0.2586 and 1.841 cores a year a level (my computation). A level is a fixed staff:
         // elsewhere it makes these times its productivity.
-        (key: "weapon_core_plant", group: "heavy_industry", resource: None, farm: None, state_firm: true, methods: [
+        (key: "weapon_core_plant", group: "heavy_industry", resource: None, farm: None, state_firm: true, capital_years: Some(2.33), methods: [
             (key: "high_enrichment", available_from: 1944, inputs: [("uranium_ore", 3793.1), ("chemicals", 275.86), ("electricity", 326206.9)], outputs: [("weapon_cores", 0.2586)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)], capital: Some(1.0)),
             (key: "production_reactor", available_from: 1944, inputs: [("uranium_ore", 14841.4), ("chemicals", 551.72), ("electricity", 2758.62)], outputs: [("weapon_cores", 1.841)], jobs: [("laborer", 350), ("skilled_worker", 330), ("engineer", 60), ("clerk", 60), ("manager", 20), ("capitalist", 5)], capital: Some(0.147)),
         ]),
@@ -548,7 +548,7 @@
         // it makes 1.655 times its productivity. No page was found for the output of Sandia or of
         // the Mark 4 line (about 550 made from 1949 to 1951, without a page here); the 1945-47
         // stock (2, 9, 13) is a measure, not a target.
-        (key: "weapon_assembly_plant", group: "heavy_industry", resource: None, farm: None, state_firm: true, methods: [
+        (key: "weapon_assembly_plant", group: "heavy_industry", resource: None, farm: None, state_firm: true, capital_years: Some(2.33), methods: [
             (key: "hand_assembly", available_from: 1945, inputs: [("explosives", 3.31), ("electrical_equipment", 82.76)], outputs: [("weapon_assemblies", 1.655)], jobs: [("laborer", 100), ("skilled_worker", 330), ("engineer", 120), ("clerk", 40), ("manager", 20), ("capitalist", 5)], capital: Some(1.0)),
             (key: "electronic_assembly", available_from: 1950, inputs: [("explosives", 1.655), ("electronic_components", 165.5)], outputs: [("weapon_assemblies", 1.655)], jobs: [("laborer", 100), ("skilled_worker", 330), ("engineer", 120), ("clerk", 40), ("manager", 20), ("capitalist", 5)], capital: Some(1.0)),
         ]),
