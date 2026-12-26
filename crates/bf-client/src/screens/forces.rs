@@ -40,7 +40,13 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
     super::defence_folder::show(ui, cx);
     bf_ui_kit::small(ui, &reading(i18n, f));
     bf_ui_kit::gap(ui, space::SM);
-    *cx.open_routes |= summary(ui, i18n, f, cx.view.map_or(0.0, |v| v.gdp_last_year));
+    *cx.open_routes |= summary(
+        ui,
+        i18n,
+        cx.catalogue,
+        f,
+        cx.view.map_or(0.0, |v| v.gdp_last_year),
+    );
     levels(ui, cx, f);
     if let Some(sv) = &f.service {
         reserve(ui, i18n, sv);
@@ -723,7 +729,13 @@ fn reading(i18n: &I18n, f: &ForcesView) -> String {
 }
 
 /// The figures of the forces. True when the link to the fronts is pressed.
-fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
+fn summary(
+    ui: &mut Ui,
+    i18n: &I18n,
+    cat: &bf_sim::econ::Catalogue,
+    f: &ForcesView,
+    gdp: f64,
+) -> bool {
     bf_ui_kit::heading(ui, &i18n.tr("forces-summary"));
     let n = |x: i64| i18n.int(x);
     let lines = [
@@ -751,6 +763,15 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
     ];
     for (key, value) in lines {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+        // The parts of the total, when it has more than one: the lines below on the army in
+        // peace are of the first alone.
+        if key == "forces-men" && f.men_by.len() > 1 {
+            let part = |(p, x): &(crate::forces_view::MenOf, i64)| {
+                format!("{} {}", i18n.tr(p.key()), n(*x))
+            };
+            let parts: Vec<String> = f.men_by.iter().map(part).collect();
+            bf_ui_kit::small(ui, &parts.join(" · "));
+        }
     }
     let state = if f.mobilized {
         i18n.tr_args(
@@ -770,6 +791,16 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
     bf_ui_kit::small(ui, &state);
     if let Some((equipped, reserve)) = f.kit {
         kit(ui, i18n, equipped, reserve);
+        if !f.kit_short.is_empty() {
+            let good = |&(g, men): &(u16, u64)| {
+                let men = i18n.int(i64::try_from(men).unwrap_or(i64::MAX));
+                let good = arg(good_name(i18n, cat, g));
+                i18n.tr_args("forces-kit-good", &[("good", good), ("men", arg(men))])
+            };
+            let goods: Vec<String> = f.kit_short.iter().map(good).collect();
+            let goods = [("goods", arg(goods.join(" · ")))];
+            bf_ui_kit::small(ui, &i18n.tr_args("forces-kit-goods", &goods));
+        }
     }
     if let Some(b) = f.by_class.as_ref().filter(|_| !f.mobilized) {
         by_class(ui, i18n, b);
@@ -1106,16 +1137,16 @@ fn depot(
 
 /// The men in uniform by the trade they left (`call_up_from_all`).
 fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
-    let mut rows: Vec<(String, i64)> = c
+    let mut rows: Vec<(String, i64, Option<f64>)> = c
         .trades
         .iter()
-        .map(|&(i, n)| {
+        .map(|&(i, n, share)| {
             let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
-            (i18n.tr(&format!("profession-{key}")), n)
+            (i18n.tr(&format!("profession-{key}")), n, Some(share))
         })
         .collect();
-    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded));
-    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies));
+    rows.push((i18n.tr("forces-came-from-unrecorded"), c.unrecorded, None));
+    rows.push((i18n.tr("forces-came-from-colonies"), c.colonies, None));
     rows.retain(|r| r.1 > 0);
     if rows.is_empty() {
         return;
@@ -1131,8 +1162,13 @@ fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
         None => i18n.tr("forces-came-from-unsettled"),
     };
     bf_ui_kit::small(ui, &settled);
-    for (name, n) in rows {
-        bf_ui_kit::stat_row(ui, &name, &i18n.int(n));
+    for (name, n, share) in rows {
+        let men = i18n.int(n);
+        let value = match share {
+            Some(s) => format!("{men} ({})", crate::text::share_text(i18n, s, 1)),
+            None => men,
+        };
+        bf_ui_kit::stat_row(ui, &name, &value);
     }
     if !c.trades.is_empty() {
         bf_ui_kit::small(ui, &i18n.tr("forces-came-from-note"));

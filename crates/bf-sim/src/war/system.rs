@@ -3315,6 +3315,38 @@ pub fn kit_reading(
     Some((kit_men(&spec.equipment, &c.depot, spec.men), c.reserve))
 }
 
+/// The goods of the infantry's equipment that do not reach the whole reserve, each with the
+/// reservists the depot's stock of it alone would equip, the shortest first: the first is
+/// [`kit_reading`]'s count. Empty with the switch off. For the screen; the tick does not call it.
+pub fn kit_short(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+) -> Vec<(u16, u64)> {
+    let inf = mil.unit("infantry").filter(|_| peace.call_up_by_kit);
+    let (Some(inf), Some(c)) = (inf, world.war.countries.get(ci)) else {
+        return Vec::new();
+    };
+    let spec = mil.spec(inf, 0);
+    short_goods(&spec.equipment, &c.depot, spec.men, c.reserve)
+}
+
+fn short_goods(
+    equipment: &[(u16, Fixed)],
+    depot: &[(u16, Fixed)],
+    men: u32,
+    reserve: u64,
+) -> Vec<(u16, u64)> {
+    let mut short: Vec<(u16, u64)> = equipment
+        .iter()
+        .map(|x| (x.0, kit_men(std::slice::from_ref(x), depot, men)))
+        .filter(|(_, n)| *n < reserve)
+        .collect();
+    short.sort_by_key(|&(g, n)| (n, g));
+    short
+}
+
 /// The `conscription` effect in force in the metropole of `ci`, per mille (0 without laws).
 fn law_in_force(world: &GameWorld, politics: Option<&crate::politics::Politics>, ci: usize) -> i32 {
     match (politics, crate::politics::effect_index("conscription")) {
@@ -3570,6 +3602,11 @@ mod by_class_tests {
         assert_eq!(kit_men(&kit, &depot[..1], 1000), 0);
         // No equipment in the catalogue: no limit.
         assert_eq!(kit_men(&[], &depot, 1000), u64::MAX);
+        // The goods that hold a reserve of 6 000, of 5 000 and of 3 000 back, the shortest first.
+        let short = |reserve| short_goods(&kit, &depot, 1000, reserve);
+        assert_eq!(short(6_000), [(7, 3_000), (3, 5_000)]);
+        assert_eq!(short(5_000), [(7, 3_000)]);
+        assert_eq!(short(3_000), []);
     }
 
     #[test]

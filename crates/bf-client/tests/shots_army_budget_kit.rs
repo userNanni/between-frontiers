@@ -9,6 +9,7 @@ mod shots;
 
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
+use laplace_schelling::fixed::Fixed;
 use shots::*;
 
 const THEME: &str = "forces";
@@ -76,6 +77,39 @@ fn army_budget_and_kit() {
     eprintln!("{tag}: {line:?}");
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
     s.sim.step();
+    let me = s.world().countries.iter().position(|(_, c)| c.tag == tag);
+    let me = me.expect("the player");
+    shots_of(&s, &mil, &peace, me, &tag, &user, "");
+    // The same depot with half of each good and a quarter of the first, put in for the screen.
+    let kit = &mil
+        .spec(mil.unit("infantry").expect("infantry"), 0)
+        .equipment;
+    let c = &mut s.sim.world_mut().war.countries[me];
+    for (g, q) in &mut c.depot {
+        let first = kit.first().is_some_and(|(k, _)| k == g);
+        *q *= Fixed::from_ratio(1, if first { 4 } else { 2 });
+    }
+    let short = bf_sim::war::system::kit_short(s.world(), &mil, &peace, me);
+    assert!(!short.is_empty(), "the depot was cut below the reserve");
+    shots_of(&s, &mil, &peace, me, &tag, &user, "short-");
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("BF_RULES") };
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The three prints of the tab of `s`; the goods short in the depot are named only when there are
+/// some, and then they are what the print is scrolled to.
+fn shots_of(
+    s: &bf_sim::game::Session,
+    mil: &bf_sim::war::Military,
+    peace: &bf_sim::war::PeaceRules,
+    me: usize,
+    tag: &str,
+    user: &std::path::Path,
+    case: &str,
+) {
+    let short = bf_sim::war::system::kit_short(s.world(), mil, peace, me);
+    eprintln!("{case} short in the depot: {short:?}");
     for (locale, size, name, title) in [
         (
             "pt-BR",
@@ -91,8 +125,8 @@ fn army_budget_and_kit() {
         ),
         ("en", egui::vec2(1280.0, 720.0), "en-1280", "BUDGET CEILING"),
     ] {
-        let home = user.join(name);
-        let save = write_campaign(&home, &s, "Teto", &tag);
+        let home = user.join(format!("{case}{name}"));
+        let save = write_campaign(&home, s, "Teto", tag);
         let mut h = harness(home, locale, size);
         open(&mut h, save);
         settle(&mut h);
@@ -105,9 +139,18 @@ fn army_budget_and_kit() {
             .expect("the budget ceiling")
             .scroll_to_me();
         settle(&mut h);
-        shot(&mut h, THEME, &format!("262-army-budget-kit-{name}"));
+        let label = if locale == "en" {
+            "Short in the depot: "
+        } else {
+            "Falta no depósito: "
+        };
+        let mut told = 0;
+        for line in h.query_all(egui_kittest::kittest::by().label_contains(label)) {
+            line.scroll_to_me();
+            told += 1;
+        }
+        settle(&mut h);
+        assert_eq!(told, usize::from(!short.is_empty()), "{case}{name}");
+        shot(&mut h, THEME, &format!("262-army-budget-kit-{case}{name}"));
     }
-    // SAFETY: as above.
-    unsafe { std::env::remove_var("BF_RULES") };
-    let _ = std::fs::remove_dir_all(&user);
 }
