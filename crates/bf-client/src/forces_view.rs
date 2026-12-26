@@ -313,10 +313,11 @@ pub fn week_read(world: &GameWorld, peace: &PeaceRules, ci: usize, date: Date) -
 
 /// Where the men in uniform came from (`GameWorld::called`), in men, not people. The three parts
 /// add up to every soldier of the country.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct CameFrom {
-    /// The metropole's by the trade they left (`econ::prof`), largest first.
-    pub trades: Vec<(usize, i64)>,
+    /// The metropole's by the trade they left (`econ::prof`), largest first, and the share of the
+    /// trade they are: of those still in it there and those in uniform.
+    pub trades: Vec<(usize, i64, f64)>,
     /// The metropole's without a recorded trade: the soldiers of the start and of an old save.
     pub unrecorded: i64,
     /// All those of the colonies.
@@ -334,12 +335,13 @@ pub fn last_settlement(clock: Clock) -> Option<Date> {
     (clock.tick > days_ago).then(|| Date::new(last.year, last.month, 1))
 }
 
-/// `regions`: whether it is a colony, the people of its soldiers and those of the record.
-fn came_from(regions: impl Iterator<Item = (bool, i64, [i64; prof::P])>) -> CameFrom {
+/// `regions`: whether it is a colony, its people by trade and those of the record.
+fn came_from(regions: impl Iterator<Item = (bool, [i64; prof::P], [i64; prof::P])>) -> CameFrom {
     let men = |people: f64| (people * f(WORKER_SHARE)).round() as i64;
     let (mut by, mut unrecorded, mut colonies) = ([0.0; prof::P], 0.0, 0.0);
-    for (colony, uniform, called) in regions {
-        let uniform = uniform.max(0) as f64;
+    let mut stayed = [0.0; prof::P];
+    for (colony, people, called) in regions {
+        let uniform = people[prof::SOLDIER].max(0) as f64;
         if colony {
             colonies += uniform;
             continue;
@@ -350,15 +352,18 @@ fn came_from(regions: impl Iterator<Item = (bool, i64, [i64; prof::P])>) -> Came
         for (b, n) in by.iter_mut().zip(called) {
             *b += n as f64 * alive;
         }
+        for (s, n) in stayed.iter_mut().zip(people) {
+            *s += n.max(0) as f64;
+        }
         unrecorded += (uniform - all).max(0.0);
     }
-    let mut trades: Vec<(usize, i64)> = by
+    let mut trades: Vec<(usize, i64, f64)> = by
         .iter()
         .enumerate()
-        .map(|(i, &n)| (i, men(n)))
-        .filter(|&(_, n)| n > 0)
+        .map(|(i, &n)| (i, men(n), n / (n + stayed[i]).max(1.0)))
+        .filter(|&(_, n, _)| n > 0)
         .collect();
-    trades.sort_by_key(|&(i, n)| (std::cmp::Reverse(n), i));
+    trades.sort_by_key(|&(i, n, _)| (std::cmp::Reverse(n), i));
     CameFrom {
         trades,
         unrecorded: men(unrecorded),
@@ -1176,7 +1181,13 @@ pub fn read(
             came_from(
                 regions
                     .filter(|(_, r)| r.market as usize == ci)
-                    .map(|(i, r)| (r.colony, r.pops[prof::SOLDIER].size, world.called.of(i))),
+                    .map(|(i, r)| {
+                        (
+                            r.colony,
+                            std::array::from_fn(|k| r.pops[k].size),
+                            world.called.of(i),
+                        )
+                    }),
             )
         }),
     })
@@ -1447,7 +1458,8 @@ mod tests {
     use bf_sim::war::Formation;
 
     /// Men by the trade they left, the dead of the month out of the record; those without a
-    /// record and those of the colonies apart; the three parts are all the soldiers.
+    /// record and those of the colonies apart; the three parts are all the soldiers. The share of
+    /// a trade counts those still in it in the metropole alone.
     #[test]
     fn the_soldiers_by_the_trade_they_left() {
         let called = |list: &[(usize, i64)]| {
@@ -1457,20 +1469,41 @@ mod tests {
             }
             by
         };
+        // Peasants, clerks and soldiers.
+        let people = |peasants: i64, clerks: i64, soldiers: i64| {
+            let list = [
+                (prof::PEASANT, peasants),
+                (prof::CLERK, clerks),
+                (prof::SOLDIER, soldiers),
+            ];
+            called(&list)
+        };
         let v = came_from(
             [
                 (
                     false,
-                    1_000,
+                    people(4_000, 0, 1_000),
                     called(&[(prof::PEASANT, 200), (prof::CLERK, 300)]),
                 ),
                 // Half of its record died this month.
-                (false, 500, called(&[(prof::PEASANT, 1_000)])),
-                (true, 250, called(&[(prof::PEASANT, 50)])),
+                (
+                    false,
+                    people(2_300, 900, 500),
+                    called(&[(prof::PEASANT, 1_000)]),
+                ),
+                (
+                    true,
+                    people(9_000, 9_000, 250),
+                    called(&[(prof::PEASANT, 50)]),
+                ),
             ]
             .into_iter(),
         );
-        assert_eq!(v.trades, [(prof::PEASANT, 280), (prof::CLERK, 120)]);
+        // 700 of 7,000 peasants, 300 of 1,200 clerks.
+        assert_eq!(
+            v.trades,
+            [(prof::PEASANT, 280, 0.1), (prof::CLERK, 120, 0.25)]
+        );
         assert_eq!((v.unrecorded, v.colonies), (200, 100));
     }
 
