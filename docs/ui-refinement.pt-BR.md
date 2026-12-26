@@ -489,12 +489,13 @@ rolagem fica onde estava.
     janeiro corta no máximo a parte da turma que a lei chama. Com 1a, a linha da turma mostra o próximo janeiro já sob
     o teto.
   - Com `call_up_by_kit`, uma linha diz para quantos reservistas o depósito tem arma, contra a
-    reserva.
+    reserva. Quando não dá para todos, outra diz quais bens faltam e para quantos homens dá cada
+    um, do mais curto para o mais folgado.
 - **Falta:**
   - o teto é lido com os preços e a folha desta semana; o de janeiro pode sair diferente;
   - o gasto militar de verdade ao lado do teto (o teto é só de terra, sem marinha nem força
     aérea);
-  - na convocação, qual bem do equipamento falta, e quanto o depósito ganha por semana.
+  - na convocação, quanto o depósito ganha por semana de cada bem que falta.
 
 ### Falta de braços no estado (EW1, print 263)
 

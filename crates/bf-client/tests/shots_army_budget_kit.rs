@@ -76,6 +76,9 @@ fn army_budget_and_kit() {
     eprintln!("{tag}: {line:?}");
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
     s.sim.step();
+    let me = s.world().countries.iter().position(|(_, c)| c.tag == tag);
+    let short = bf_sim::war::system::kit_short(s.world(), &mil, &peace, me.expect("the player"));
+    eprintln!("short in the depot: {short:?}");
     for (locale, size, name, title) in [
         (
             "pt-BR",
@@ -105,6 +108,13 @@ fn army_budget_and_kit() {
             .expect("the budget ceiling")
             .scroll_to_me();
         settle(&mut h);
+        let label = if locale == "en" {
+            "Short in the depot: "
+        } else {
+            "Falta no depósito: "
+        };
+        let told = h.query_all(egui_kittest::kittest::by().label_contains(label));
+        assert_eq!(told.count(), usize::from(!short.is_empty()), "{name}");
         shot(&mut h, THEME, &format!("262-army-budget-kit-{name}"));
     }
     // SAFETY: as above.
