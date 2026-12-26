@@ -926,10 +926,11 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 ..Default::default()
             });
         } else if let Some(id) = response.clicked_province {
-            // A click picks the state; its panel leads up to the country.
+            // A click picks the state, and its panel leads up to the country; from afar, the
+            // country itself.
             let p = &world.provinces[id as usize - 1];
             state.selected = p.owner;
-            state.selected_state = p.state.filter(|_| p.owner.is_some());
+            state.selected_state = p.state.filter(|_| p.owner.is_some() && !response.far);
         }
         let date = format!(
             "{:04}-{:02}-{:02}",
@@ -1025,12 +1026,21 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             )
             && let Some((state_name, owner)) = world.place_name(i18n, id)
         {
-            let owner = owner.map(names).unwrap_or_else(|| i18n.tr("map-unowned"));
             let extra = world.provinces[id as usize - 1].state.and_then(|s| {
                 super::lens_panel::tooltip_line(i18n, world, s, view.lens, snap.date.year)
                     .or_else(|| super::lens_panel::zone_tip(i18n, world, view, s))
             });
-            paint_tip(ui, pos, &state_name, &owner, extra.as_deref());
+            match owner.map(names) {
+                // From afar the country; the state only with what the lens says of it.
+                Some(country) if response.far => {
+                    let of = extra.as_ref().map_or("", |_| state_name.as_str());
+                    paint_tip(ui, pos, &country, of, extra.as_deref());
+                }
+                owner => {
+                    let owner = owner.unwrap_or_else(|| i18n.tr("map-unowned"));
+                    paint_tip(ui, pos, &state_name, &owner, extra.as_deref());
+                }
+            }
         }
         // The government and journal windows cover the map; the mode picker would show
         // through.

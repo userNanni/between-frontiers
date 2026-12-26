@@ -32,6 +32,10 @@ const FIELD_RANGE: f32 = 40.0;
 /// Texels per pixel below which the provinces and the borders are drawn as vectors: from there on
 /// a texel covers more than a pixel and its steps would show.
 const VECTOR_BELOW: f32 = 1.0;
+/// Texels per screen pixel from which the pointer takes a country whole: where the province
+/// borders are gone and those of the states thin down (`province_k` and `state_k` in `map.wgsl`).
+/// A state is a few pixels wide by then.
+const COUNTRIES_FROM: f32 = 2.2;
 /// Pixels per texel at which the ground starts to show up close, and at which it is all there.
 const GROUND_FROM: f32 = 1.0;
 const GROUND_FULL: f32 = 2.5;
@@ -769,6 +773,8 @@ pub struct MapResponse {
     /// The monument of 1925 whose drawing is under the pointer, when the cities show.
     pub hovered_landmark: Option<landmark::Standing>,
     pub clicked_sea: bool,
+    /// The camera is so far back that the pointer means the country, not one of its states.
+    pub far: bool,
     /// Where the pointer is over the map, in texels, on land or at sea.
     pub hovered_at: Option<Pos2>,
     /// Where the click fell, in texels, on land or at sea.
@@ -1112,6 +1118,7 @@ impl MapView {
         let view_size = view / camera.zoom;
         let origin = camera.center - view_size / 2.0;
         let texel_per_px = 1.0 / (camera.zoom * ppp);
+        out.far = texel_per_px >= COUNTRIES_FROM;
         let sight = camera.sight(rect);
         let table_shown = camera.shows_table(map, rect);
         let uniforms = gpu::Uniforms {
