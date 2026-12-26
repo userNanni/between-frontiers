@@ -172,6 +172,10 @@ pub mod sea {
 
     pub const NAME: Color32 = Color32::from_rgb(214, 228, 240);
     pub const NAME_SHADOW: Color32 = Color32::from_black_alpha(160);
+    /// The dashes of the trade between countries, their edge, and the tint of the pair pointed at.
+    pub const TRADE: Color32 = Color32::from_rgb(250, 240, 214);
+    pub const TRADE_EDGE: Color32 = Color32::from_black_alpha(150);
+    pub const TRADE_LIT: Color32 = Color32::from_rgb(255, 176, 74);
     /// Under the line of a route.
     pub const ROUTE_CASING: Color32 = Color32::from_black_alpha(140);
     /// Outline of the two ends of a route.

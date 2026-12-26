@@ -100,6 +100,8 @@ pub struct Snapshot {
     pub agreements: Option<Arc<crate::agreements_view::AgreementsView>>,
     /// Every country's trade by partner, read once a month; `None` with trade by pair off.
     pub trade: Option<Arc<crate::trade_view::TradeView>>,
+    /// The pairs of countries whose trade an embargo, a war or a blockade closes now.
+    pub closed_trade: Arc<Vec<(u16, u16)>>,
     /// The player's tariffs, read when a week went by or the table changed.
     pub tariffs: Option<Arc<crate::tariff_view::TariffView>>,
     /// The relations' measures (switch `relations`), read once a month.
@@ -623,6 +625,7 @@ struct Monthly {
     methods: Option<Arc<crate::methods_view::MethodsView>>,
     agreements: Option<Arc<crate::agreements_view::AgreementsView>>,
     trade: Option<Arc<crate::trade_view::TradeView>>,
+    closed_trade: Arc<Vec<(u16, u16)>>,
     tariffs: Option<Arc<crate::tariff_view::TariffView>>,
     relations: Option<Arc<RelationsView>>,
     war: Option<Arc<crate::war_view::WarView>>,
@@ -895,7 +898,27 @@ fn trade_of(
     let secession = rules.as_ref().is_some_and(|r| r.switches.secession_trade);
     match last {
         Some(t) if t.month == (date.year, date.month) => Some(Arc::clone(t)),
-        _ => crate::trade_view::read(session.world(), date, secession).map(Arc::new),
+        _ => {
+            let geography = rules.as_ref().and_then(|r| r.trade.as_deref());
+            crate::trade_view::read(session.world(), date, secession, geography).map(Arc::new)
+        }
+    }
+}
+
+/// The pairs whose trade is closed, the same value while they are the same.
+fn closed_trade_of(
+    session: &Session,
+    rules: &Rules,
+    last: &Arc<Vec<(u16, u16)>>,
+) -> Arc<Vec<(u16, u16)>> {
+    let war = rules
+        .as_ref()
+        .is_some_and(|r| r.switches.war && r.switches.trade_by_pair);
+    let now = crate::trade_view::closed(session.world(), war);
+    if **last == now {
+        Arc::clone(last)
+    } else {
+        Arc::new(now)
     }
 }
 
@@ -1492,6 +1515,7 @@ impl Monthly {
             methods: methods_of(session, rules, &last.methods),
             agreements: agreements_of(session, rules, &last.agreements),
             trade: trade_of(session, rules, &last.trade),
+            closed_trade: closed_trade_of(session, rules, &last.closed_trade),
             tariffs: tariffs_of(session, rules, &last.tariffs),
             relations: relations_of(session, rules, extras, &last.relations),
             war: war_of(session, rules, &last.war),
@@ -1553,6 +1577,7 @@ fn snapshot_of(
         methods: monthly.methods,
         agreements: monthly.agreements,
         trade: monthly.trade,
+        closed_trade: monthly.closed_trade,
         tariffs: monthly.tariffs,
         relations: monthly.relations,
         war: monthly.war,

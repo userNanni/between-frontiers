@@ -472,6 +472,12 @@ impl Cities {
         Some(f.population as f64 * f.urban * self.city_of(state)?.share)
     }
 
+    /// The people of the city of a state now and where it stands, when ships of the sea come to it.
+    pub fn port(&self, state: usize, world: &World) -> Option<(f64, Pos2)> {
+        self.city_of(state).filter(|c| c.sea || c.river)?;
+        Some((self.people(state, world)?, self.of_state(state)?))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }

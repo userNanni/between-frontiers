@@ -945,6 +945,21 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                 "{:04}-{:02}-{:02}",
                 snap.date.year, snap.date.month, snap.date.day
             );
+            let routes = shared.trade_routes.get_or_insert_with(|| {
+                crate::map::trade_routes::TradeRoutes::new(
+                    std::sync::Arc::clone(layer),
+                    world.map.meta.clone(),
+                    ui.ctx().clone(),
+                )
+            });
+            routes.follow(
+                world,
+                &view.cities,
+                layer,
+                snap.trade.as_ref(),
+                &snap.closed_trade,
+                &date,
+            );
             let res = super::sea_lens::show(
                 ui,
                 map_rect,
@@ -957,8 +972,10 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     camera,
                     date: &date,
                     month: snap.date.month,
+                    pointer: response.hovered_at.filter(|_| state.place_menu.is_none()),
                 },
                 &mut state.sea,
+                routes,
             );
             if let Some(s) = res.toggle
                 && !state.sea.closed.remove(&s)
