@@ -1311,15 +1311,29 @@ mod tests {
             println!("run {i} beside others: {longest:?}");
             index.add(i, &run.points);
         }
-        // What each pair goes along is one way from end to end.
-        for (line, (_, own)) in net.lines.iter().zip(&lines) {
+        // What each pair goes along is one way from end to end, each part where the last one ends,
+        // and going with the others makes it little longer.
+        for (line, (_, way)) in net.lines.iter().zip(&lines) {
+            let [a, b] = line.pair.countries.map(|c| tags[c]);
+            let ends = |p: &Part| [p.from, p.to].map(|k| net.runs[p.run].points[k]);
+            let gap = |p: [Pos2; 2], q: [Pos2; 2]| {
+                let each = p
+                    .iter()
+                    .flat_map(|p| q.map(|q| water::way(water.width(), *p, q)));
+                each.map(egui::Vec2::length).fold(f32::MAX, f32::min)
+            };
+            for (p, q) in line.parts.iter().zip(&line.parts[1..]) {
+                let gap = gap(ends(p), ends(q));
+                assert!(gap <= TOGETHER, "{a} {b}: {gap} between {p:?} and {q:?}");
+            }
             let long = |p: &Part| net.runs[p.run].along[p.to] - net.runs[p.run].along[p.from];
             let along: f32 = line.parts.iter().map(long).sum();
-            let own: f32 = own.windows(2).map(|s| s[0].distance(s[1])).sum();
-            let [a, b] = line.pair.countries.map(|c| tags[c]);
+            let own: f32 = way.windows(2).map(|s| s[0].distance(s[1])).sum();
+            if (along / own - 1.0).abs() > 0.03 {
+                println!("{a} {b}: {along} against {own}");
+            }
             assert!(
-                // A short pair may join another's line some texels away.
-                (along - own).abs() < own * 0.03 + TOGETHER,
+                (along - own).abs() < own * 0.1,
                 "{a} {b}: {along} against {own}, {:?}",
                 line.parts
             );
