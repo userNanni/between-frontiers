@@ -394,15 +394,27 @@ fn debt(ui: &mut Ui, i18n: &I18n, v: &GovernmentView) {
     Account::new(&i18n.tr("gov-debt-total"), &value, &tip)
         .total()
         .show(ui);
+    if v.owed_governments > 0.0 {
+        let owed = v.owed_governments;
+        let value = i18n.tr_args(
+            "gov-debt-total-value",
+            &[
+                ("amount", arg(money(i18n, owed))),
+                ("gdp", arg(of_gdp(i18n, owed, gdp))),
+            ],
+        );
+        let tip = i18n.tr("gov-debt-governments-tip");
+        Account::new(&i18n.tr("gov-debt-governments"), &value, &tip).show(ui);
+    }
     bf_ui_kit::gap(ui, space::MD);
 
     bf_ui_kit::heading(ui, &i18n.tr("gov-interest"));
-    let interest = fx(b.interest) * WEEKS;
+    let interest = v.debt_interest() * WEEKS;
     let revenue = fx(b.revenue) * WEEKS;
     let tip = i18n.tr_args(
         "gov-tip-interest-paid",
         &[
-            ("week", arg(money(i18n, fx(b.interest)))),
+            ("week", arg(money(i18n, v.debt_interest()))),
             (
                 "revenue",
                 arg(if revenue > 0.0 {

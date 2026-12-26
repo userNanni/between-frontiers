@@ -64,6 +64,14 @@ pub struct GovernmentView {
     pub campaign: Option<bf_sim::demography::education::CampaignOutlook>,
     /// Last week's customs duties (`econ::customs`), inside `Budget::revenue`.
     pub customs: f64,
+    /// What the debts between governments moved last week, received and paid, interest and
+    /// principal. `econ::money::treaty_service` puts the paid side inside `Budget::interest`; the
+    /// received side reaches the cash and is in no line of `Budget`. The transfers by treaty or
+    /// occupation are in neither: monthly or one-off, a week of them says nothing of a year.
+    pub between_governments: [f64; 2],
+    /// What this treasury owes other governments (`treaty::Ledger::owed_by`) at today's exchange
+    /// rate: the part of `Budget::debt` that `Money::total_debt` leaves out.
+    pub owed_governments: f64,
     /// The balance of payments of the last full year (`econ::payments::view`).
     pub payments: bf_sim::econ::payments::PaymentsView,
     /// The exchange regime, reserves and capital; `None` while the gold standard is off.
@@ -187,7 +195,14 @@ impl GovernmentView {
         ]
     }
 
-    /// Last week's spending: payroll, goods, public services, public works, interest.
+    /// Last week's interest on the public debt: `Budget::interest` without what was paid to other
+    /// governments, which has a line of its own.
+    pub fn debt_interest(&self) -> f64 {
+        f(self.budget.interest) - self.between_governments[1]
+    }
+
+    /// Last week's spending: payroll, goods, public services, public works, interest on the
+    /// public debt. With what was paid to other governments, it adds up to the `Budget`.
     pub fn spending(&self) -> [f64; 5] {
         let b = &self.budget;
         [
@@ -195,13 +210,24 @@ impl GovernmentView {
             f(b.goods),
             f(b.services),
             f(b.works),
-            f(b.interest),
+            self.debt_interest(),
         ]
     }
 
-    /// Last week's balance: taxes minus spending (bonds sold cover the rest).
+    /// What came into the treasury last week: the revenue and what other governments paid on
+    /// their debts.
+    pub fn received(&self) -> f64 {
+        f(self.budget.revenue) + self.between_governments[0]
+    }
+
+    /// What left it: the spending and what was paid to other governments on ours.
+    pub fn paid_out(&self) -> f64 {
+        self.spending().iter().sum::<f64>() + self.between_governments[1]
+    }
+
+    /// Last week's balance (bonds sold cover a deficit).
     pub fn balance(&self) -> f64 {
-        f(self.budget.revenue) - self.spending().iter().sum::<f64>()
+        self.received() - self.paid_out()
     }
 
     /// The rate the government fixes, where it is the one to decide.
@@ -282,6 +308,19 @@ pub fn read(
             bf_sim::demography::education::campaign_outlook(world, rules, price, ci)
         }),
         customs: world.tariffs.revenue.get(ci).map_or(0.0, |r| f(*r)),
+        between_governments: world.payments.markets.get(ci).map_or([0.0; 2], |p| {
+            let w = &p.week;
+            [
+                f(w.ledger_interest_received + w.ledger_principal_received),
+                // Never more than the bill it is part of.
+                f((w.ledger_interest_paid + w.ledger_principal_repaid).min(m.budget.interest)),
+            ]
+        }),
+        owed_governments: f(world
+            .econ
+            .ledger
+            .owed_by(ci as u16)
+            .mul_div(m.money.real_exchange(), bf_sim::econ::money::INDEX_BASE)),
         payments: bf_sim::econ::payments::view(world, ci, date.year),
         gold: None,
         admin: None,
@@ -336,6 +375,8 @@ mod tests {
             research_state_share: 0.0,
             campaign: None,
             customs: 0.0,
+            between_governments: [0.0; 2],
+            owed_governments: 0.0,
             payments: Default::default(),
             gold: None,
             admin: None,
@@ -348,6 +389,52 @@ mod tests {
             levers: None,
             purchases: None,
             issuance: None,
+        }
+    }
+
+    #[test]
+    fn what_goes_to_other_governments_counts_in_the_balance() {
+        // An interest bill of 50 already holds the 45 paid to other governments.
+        let mut v = view(100, 0, 0);
+        v.budget.interest = Fixed::from_int(50);
+        assert_eq!(v.balance(), 50.0);
+        v.between_governments = [0.0, 45.0];
+        assert_eq!((v.debt_interest(), v.paid_out()), (5.0, 50.0));
+        assert_eq!(v.balance(), 50.0);
+        v.between_governments[0] = 5.0;
+        assert_eq!((v.received(), v.balance()), (105.0, 55.0));
+    }
+
+    /// Germany pays reparations, France is paid them: in a game, the lines of the spending add up
+    /// to the `Budget`, and what is owed to governments to the debt it leaves out.
+    #[test]
+    fn the_lines_of_the_spending_add_up_to_the_budget() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = bf_sim::data::GameData::load(&root).expect("game data");
+        let mut s = bf_sim::game::Session::new(
+            data.new_world(),
+            1925,
+            Date::new(1925, 1, 1),
+            2,
+            Some(data.rules()),
+        );
+        let until = Date::new(1926, 1, 15);
+        while s.clock().date < until {
+            s.sim.step();
+        }
+        let near = |a: f64, b: f64| assert!((a - b).abs() <= 1e-3 * b.abs().max(1.0), "{a} {b}");
+        for (tag, pays) in [("GER", true), ("FRA", false)] {
+            let v = read(s.world(), Some(tag), until, None, None).expect("a country");
+            let b = &v.budget;
+            let whole = f(b.payroll + b.goods + b.services + b.works + b.interest);
+            let lines = v.spending().iter().sum::<f64>() + v.between_governments[1];
+            near(lines, whole);
+            near(v.paid_out(), whole);
+            near(v.balance() - v.between_governments[0], f(b.revenue) - whole);
+            near(v.owed_governments, f(b.debt - v.money.total_debt()));
+            assert!(v.debt_interest() >= 0.0, "{tag}");
+            assert_eq!(v.between_governments[1] > 0.0, pays, "{tag}");
+            assert_eq!(v.between_governments[0] > 0.0, !pays, "{tag}");
         }
     }
 

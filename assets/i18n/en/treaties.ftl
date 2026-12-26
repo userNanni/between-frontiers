@@ -227,7 +227,7 @@ table-closed-lapsed = The proposal with { ART($country) } lapsed on { $date }.
 table-closed-failed = The proposal with { ART($country) } could not be carried out ({ $date }).
 table-revise-of = Debt: { $treaty }
 table-annuity-label = Annuity
-table-param-grace_years = Grace
+table-param-grace = Grace
 table-renegotiate-title = Renegotiate the debt
 table-peace-title = Propose peace
 
@@ -262,6 +262,7 @@ agreements-breaches = Breaches
 agreements-breaches-none = No breach touching the country.
 agreements-breaches-only-exits = None besides the exits told under Ended.
 agreements-breach = { $date }: { ART($by) } broke { $clause } ({ $treaty }), against { ART($harmed) }; { $cause }; value: { $value }.
+agreements-breach-repeated = From { $since } to { $date }, { N($times, "time", "times") }: { ART($by) } broke { $clause } ({ $treaty }), against { ART($harmed) }; { $cause }; value of the last: { $value }.
 agreements-cause-held = The country holds a cause against { ART($country) } (value: { $value }).
 agreements-cause-faced = { ART($country, caps: 1) } holds a cause against the country (value: { $value }).
 agreements-reputation = Reputation

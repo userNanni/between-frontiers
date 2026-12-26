@@ -297,9 +297,7 @@ pub fn set_param(kind: &mut ClauseKind, name: &str, v: Fixed) {
                 "rate" => t.rate = v,
                 "years" => t.years = v.to_int_round().clamp(1, i64::from(u16::MAX)) as u16,
                 "deferrable" => t.deferrable = v,
-                "grace_years" => {
-                    t.grace_years = v.to_int_round().clamp(0, i64::from(u16::MAX)) as u16
-                }
+                "grace" => t.grace_years = v.to_int_round().clamp(0, i64::from(u16::MAX)) as u16,
                 _ => return,
             }
             t.annuity = annuity(t);
@@ -923,7 +921,7 @@ fn revision_lines(ui: &mut Ui, i18n: &I18n, kind: &ClauseKind) {
     if t.grace_years > 0 {
         bf_ui_kit::stat_row(
             ui,
-            &i18n.tr("table-param-grace_years"),
+            &i18n.tr("table-param-grace"),
             &years(i18n, t.grace_years),
         );
     }
@@ -1634,7 +1632,7 @@ fn read_only(
                 "yearly" => {
                     i18n.tr_args("table-per-year", &[("money", arg(money(i18n, f(value))))])
                 }
-                "years" => years(i18n, f(value) as u16),
+                "years" | "grace" => years(i18n, f(value) as u16),
                 _ => pct(i18n, f(value) * 100.0, 1),
             };
             bf_ui_kit::stat_row(ui, &i18n.tr(&format!("table-param-{name}")), &shown);
@@ -1792,6 +1790,39 @@ mod tests {
             assert!(
                 bf_sim::treaty::limit_violations(&cat, &p, &gdps).is_empty(),
                 "{key}"
+            );
+        }
+    }
+
+    /// Every parameter the table steps is one `set_param` writes, by the same name: a name it
+    /// does not know left the grace of a renegotiation stuck at zero.
+    #[test]
+    fn every_parameter_of_a_revision_can_be_set() {
+        let terms = bf_sim::treaty::DebtTerms {
+            principal: Fixed::from_int(100),
+            rate: Fixed::ZERO,
+            annuity: Fixed::from_int(10),
+            years: 10,
+            currency: Default::default(),
+            deferrable: Fixed::ZERO,
+            transfer_cap: None,
+            pledge: None,
+            contingent: Fixed::ZERO,
+            grace_years: 0,
+        };
+        let kind = ClauseKind::ReviseDebt {
+            treaty: "dawes-plan".into(),
+            terms,
+        };
+        let params = bf_sim::treaty::params(&kind);
+        assert!(params.iter().any(|(n, _)| *n == "grace"));
+        for (name, value) in params {
+            let mut k = kind.clone();
+            set_param(&mut k, name, value + Fixed::ONE);
+            let after = bf_sim::treaty::params(&k);
+            assert!(
+                after.contains(&(name, value + Fixed::ONE)),
+                "{name}: {after:?}"
             );
         }
     }
