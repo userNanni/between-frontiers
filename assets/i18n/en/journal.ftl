@@ -7,7 +7,7 @@ journal-empty = Nothing under way: no queue, research, fiscal alert or movement 
 journal-pin = Pin to the panel
 journal-unpin = Unpin
 journal-pinned = pinned
-journal-unknown = not measured by the simulation yet
+journal-unknown = no reading now: the simulation keeps only the weakest condition
 journal-measured = now { $value }
 journal-limit-at-least = needs ≥ { $value }
 journal-limit-at-most = needs ≤ { $value }
@@ -115,7 +115,7 @@ journal-goal-revision = Win back lost territory and standing
 journal-goal-peace = End the war
 journal-force-pressure = Pressure of the cause
 journal-force-growth = Growth a year at full pressure
-journal-force-weakest = Weakest condition: { $measure }
+journal-force-weakest = Margin of the weakest condition: { $measure }
 journal-force-leader = Movement leader
 journal-force-history = Historical pressure
 

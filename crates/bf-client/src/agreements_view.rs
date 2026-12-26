@@ -174,14 +174,39 @@ pub fn held_pairs(
 /// One breach that touches the player's country.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreachLine {
+    /// The day of the last one, when the same breach repeats.
     pub date: laplace_schelling::calendar::Date,
+    /// The day of the first one, and how many times it was recorded: a clause that fails its
+    /// monthly test is one line, not one a month.
+    pub since: laplace_schelling::calendar::Date,
+    pub times: u32,
     pub agreement: String,
     pub clause: Option<&'static str>,
     pub by: String,
     pub harmed: Vec<String>,
-    /// What the harmed lose, real dollars.
+    /// What the harmed lose with the last one, real dollars.
     pub value: f64,
     pub cause: BreachCause,
+}
+
+/// The breaches, latest first, with the repeats of one (same agreement, clause, breaker, harmed
+/// and cause) on the line of its last day.
+fn grouped(latest_first: impl Iterator<Item = BreachLine>) -> Vec<BreachLine> {
+    let mut out: Vec<BreachLine> = Vec::new();
+    for b in latest_first {
+        let same = out.iter_mut().find(|o| {
+            (&o.agreement, o.clause, &o.by, &o.harmed, &o.cause)
+                == (&b.agreement, b.clause, &b.by, &b.harmed, &b.cause)
+        });
+        match same {
+            Some(o) => {
+                o.since = b.since;
+                o.times += 1;
+            }
+            None => out.push(b),
+        }
+    }
+    out
 }
 
 /// One country's reputation: what its broken promises weigh, by kind.
@@ -377,39 +402,41 @@ pub fn read(
         })
         .collect();
     let find = |id: u32| t.agreements.iter().chain(&t.ended).find(|a| a.id == id);
-    let breaches = t
-        .breaches
-        .iter()
-        .rev()
-        .filter(|b| b.by == me || b.harmed.iter().any(|h| h == me))
-        .filter(|b| {
-            let told =
-                |a: &AgreementLine| a.id == b.agreement && a.left.iter().any(|x| x.by == b.by);
-            !matches!(b.cause, BreachCause::Denounced) || !ended.iter().any(told)
-        })
-        .map(|b| {
-            let a = find(b.agreement);
-            let bond = b.agreement == bf_sim::war::third::BOND;
-            BreachLine {
-                date: b.date,
-                agreement: if bond {
-                    crate::crisis_view::BOND_KEY.to_owned()
-                } else {
-                    a.map_or_else(String::new, |a| a.key.clone())
-                },
-                clause: if bond {
-                    Some("defence")
-                } else {
-                    a.and_then(|a| a.kept.get(usize::from(b.clause)))
-                        .map(|c| c.kind.key())
-                },
-                by: b.by.clone(),
-                harmed: b.harmed.clone(),
-                value: b.value.to_f64_lossy(),
-                cause: b.cause,
-            }
-        })
-        .collect();
+    let breaches = grouped(
+        t.breaches
+            .iter()
+            .rev()
+            .filter(|b| b.by == me || b.harmed.iter().any(|h| h == me))
+            .filter(|b| {
+                let told =
+                    |a: &AgreementLine| a.id == b.agreement && a.left.iter().any(|x| x.by == b.by);
+                !matches!(b.cause, BreachCause::Denounced) || !ended.iter().any(told)
+            })
+            .map(|b| {
+                let a = find(b.agreement);
+                let bond = b.agreement == bf_sim::war::third::BOND;
+                BreachLine {
+                    date: b.date,
+                    since: b.date,
+                    times: 1,
+                    agreement: if bond {
+                        crate::crisis_view::BOND_KEY.to_owned()
+                    } else {
+                        a.map_or_else(String::new, |a| a.key.clone())
+                    },
+                    clause: if bond {
+                        Some("defence")
+                    } else {
+                        a.and_then(|a| a.kept.get(usize::from(b.clause)))
+                            .map(|c| c.kind.key())
+                    },
+                    by: b.by.clone(),
+                    harmed: b.harmed.clone(),
+                    value: b.value.to_f64_lossy(),
+                    cause: b.cause,
+                }
+            }),
+    );
     let causes = t
         .causes
         .iter()
@@ -504,6 +531,37 @@ mod tests {
             arms_clauses: 0,
             left: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_breach_repeated_every_month_is_one_line() {
+        let breach = |month: u8, by: &str, value: f64| {
+            let date = laplace_schelling::calendar::Date::new(1931, month, 1);
+            BreachLine {
+                date,
+                since: date,
+                times: 1,
+                agreement: "versailles".into(),
+                clause: Some("arms_limit"),
+                by: by.into(),
+                harmed: vec!["FRA".into()],
+                value,
+                cause: BreachCause::TestFailed,
+            }
+        };
+        let lines = grouped(
+            [
+                breach(7, "GER", 3.0),
+                breach(6, "HUN", 9.0),
+                breach(6, "GER", 2.0),
+                breach(5, "GER", 1.0),
+            ]
+            .into_iter(),
+        );
+        assert_eq!(lines.len(), 2);
+        assert_eq!((lines[0].times, lines[0].value), (3, 3.0));
+        assert_eq!((lines[0].since.month, lines[0].date.month), (5, 7));
+        assert_eq!((lines[1].by.as_str(), lines[1].times), ("HUN", 1));
     }
 
     /// The last month shown is the last one `shadow::peace_holds` counts: the hold is

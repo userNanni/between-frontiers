@@ -157,7 +157,7 @@ pub fn show(
     if let Some(pay) = f.hand_pay {
         let [land, town] =
             pay.map(|x| x.map_or_else(|| "—".into(), |x| crate::text::money_exact(i18n, x)));
-        bf_ui_kit::caption(
+        bf_ui_kit::small(
             ui,
             &i18n.tr_args(
                 "state-panel-hand-pay",

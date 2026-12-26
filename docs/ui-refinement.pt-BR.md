@@ -456,6 +456,7 @@ rolagem fica onde estava.
   - Na aba Forças, um gráfico traz o tamanho de hoje e o de cada um dos cinco janeiros, com a meta
     da lei tracejada. Não aparece quando o próximo janeiro não muda nada ou quando o orçamento o
     segura. O tamanho já corta no que o orçamento paga.
+    Falta a curva das colônias: o gráfico só mostra a metrópole.
 - **Falta:**
   - os tamanhos dos anos que passaram: o estado não guarda essa série.
 
@@ -593,6 +594,18 @@ rolagem fica onde estava.
 
 - **Feito no lote 4.** "Escolas, saúde e pesquisa" cabe na coluna dos nomes; antes a barra da linha
   saía do alinhamento das outras.
+
+### Pagamentos entre governos no Orçamento
+
+- "A outros governos" e "De outros governos" contam juros e principal das dívidas entre governos,
+  que correm toda semana. A simulação soma o que se paga em `Budget::interest`; a tela separa, e o
+  total da despesa não muda.
+- **Falta:**
+  - tributo (mensal), pagamento à vista de um acordo (único) e dinheiro de ocupação, dos dois lados,
+    de quem paga e de quem recebe. O Orçamento mostra a última semana × 52, e um pagamento desses
+    sairia multiplicado. Entram quando a simulação der a soma dos últimos 12 meses (candidato à
+    lista da SV1); hoje ela guarda a semana, o ano corrente e o ano fechado, que está nas contas
+    externas de Moeda e dívida.
 
 ## Candidatos a simplificação
 
@@ -741,8 +754,9 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
   topo, no painel do país e no preço dos bens (`screens/year_chart.rs`).
 - **Feito no #757.** As leis são fichas de papel; o Acompanhamento tem números e títulos
   datilografados; uma seta no fim da folha indica que a página continua.
-- **Zonas comerciais no mapa (print 513).** O brilho dourado não tem legenda: só a dica do mouse diz o que
-  ele marca. A dica já cita os bens que a zona vende para fora e compra de fora.
+- **Feito. Zonas comerciais no mapa (print 513).** O brilho dourado tem legenda no pé do painel de modos do mapa, no
+  modo Político (print 514), enquanto o relevo de perto estiver ligado e houver comércio na simulação. A dica do mouse
+  cita os bens que a zona vende para fora e compra de fora.
 - **Feito: P1 no programa nuclear e na Guerra.** O teste da arma e o fim do programa ficam só na aba
   Forças; a entrada das Agendas diz onde e o botão dela abre a aba já no programa. Na Guerra, o nome
   do estado ocupado abre o painel dele, e a geração do exército leva à aba Forças.

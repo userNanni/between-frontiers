@@ -7,7 +7,7 @@ journal-empty = Nada em curso: nem fila, pesquisa, alerta fiscal ou movimento pa
 journal-pin = Fixar no painel
 journal-unpin = Desafixar
 journal-pinned = fixada
-journal-unknown = a simulação ainda não mede
+journal-unknown = sem leitura agora: a simulação só guarda a condição mais fraca
 journal-measured = agora { $value }
 journal-limit-at-least = precisa ≥ { $value }
 journal-limit-at-most = precisa ≤ { $value }
@@ -115,7 +115,7 @@ journal-goal-revision = Recuperar território e posição perdidos
 journal-goal-peace = Acabar com a guerra
 journal-force-pressure = Pressão da causa
 journal-force-growth = Crescimento por ano com pressão máxima
-journal-force-weakest = Condição mais fraca: { $measure }
+journal-force-weakest = Folga da condição mais fraca: { $measure }
 journal-force-leader = Líder do movimento
 journal-force-history = Pressão histórica
 

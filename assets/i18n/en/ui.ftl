@@ -282,6 +282,7 @@ legend-local = Demand met in the state
 legend-unmet = Short
 legend-met = Met
 tip-local = { $good }: { $share } of demand met
+legend-trade-zone = Trade zone, on the close-up map: the stronger the glow, the more it buys and sells.
 tip-trade-zone = Trade zone: { $city } · { $share } of world trade · { $states ->
     [one] { $states } state
    *[other] { $states } states
