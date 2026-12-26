@@ -45,6 +45,25 @@ fn soldiers_by_the_trade_they_left() {
     while s.clock().date < Date::new(1925, 8, 3) {
         s.sim.step();
     }
+    let view =
+        bf_client::state_view::read(s.world(), &rules.catalogue, s.clock().date, &rules.switches)
+            .expect("states");
+    let fra = u16::try_from(fra.expect("France")).expect("an index");
+    let men = |f: &bf_client::state_view::StateFigures| {
+        let trades = f.uniform.as_ref().map(|u| &u.trades);
+        trades.map_or(0, |t| t.iter().map(|x| x.1).sum::<i64>())
+    };
+    let (state, _) = view
+        .states
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| f.known && !f.colony && f.market == fra)
+        .max_by_key(|(_, f)| men(f))
+        .expect("a French state");
+    assert!(
+        men(&view.states[state]) > 0,
+        "no man of France's states has a trade"
+    );
     for (locale, size, name, row) in [
         ("pt-BR", egui::vec2(1600.0, 900.0), "pt", "Gerentes"),
         (
@@ -69,6 +88,27 @@ fn soldiers_by_the_trade_they_left() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, THEME, &format!("266-came-from-{name}"));
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        {
+            let app = h.state_mut();
+            let world = app.shared.world.as_ref().expect("world");
+            if let bf_client::screens::Screen::Game(g) = &mut app.screen {
+                g.select_state(world, state);
+            }
+        }
+        settle(&mut h);
+        let title = if name == "pt" {
+            "DE FARDA, "
+        } else {
+            "IN UNIFORM, "
+        };
+        h.query_all(egui_kittest::kittest::by().label_contains(title))
+            .next()
+            .expect("the men of the state in uniform")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("266-state-uniform-{name}"));
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };

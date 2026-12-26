@@ -393,6 +393,12 @@ pub fn last_settlement(clock: Clock) -> Option<Date> {
     (clock.tick > days_ago).then(|| Date::new(last.year, last.month, 1))
 }
 
+/// The same of one state, a colony or not (its people by trade and those of the record): there
+/// `unrecorded` is all the rest and `colonies` is 0.
+pub fn state_came_from(people: [i64; prof::P], called: [i64; prof::P]) -> CameFrom {
+    came_from(std::iter::once((false, people, called)))
+}
+
 /// `regions`: whether it is a colony, its people by trade and those of the record.
 fn came_from(regions: impl Iterator<Item = (bool, [i64; prof::P], [i64; prof::P])>) -> CameFrom {
     let men = |people: f64| (people * f(WORKER_SHARE)).round() as i64;
@@ -1679,6 +1685,17 @@ mod tests {
             [(prof::PEASANT, 280, 0.1), (prof::CLERK, 120, 0.25)]
         );
         assert_eq!((v.unrecorded, v.colonies), (200, 100));
+    }
+
+    /// A state reads its own, a colony's by trade too: 100 of its 400 peasants.
+    #[test]
+    fn the_soldiers_of_a_state() {
+        let (mut people, mut called) = ([0; prof::P], [0; prof::P]);
+        (people[prof::PEASANT], people[prof::SOLDIER]) = (300, 150);
+        called[prof::PEASANT] = 100;
+        let v = state_came_from(people, called);
+        assert_eq!(v.trades, [(prof::PEASANT, 40, 0.25)]);
+        assert_eq!((v.unrecorded, v.colonies), (20, 0));
     }
 
     /// Read on the 1st, before the day runs, the numbers are those of the month before; before the

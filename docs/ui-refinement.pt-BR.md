@@ -532,9 +532,11 @@ rolagem fica onde estava.
   deixaram, do maior para o menor, com a parte do ofício que está de farda. Os sem ofício anotado (soldados do começo do jogo ou de save
   anterior ao 82) e os das colônias têm linha própria; a soma é o grupo dos soldados do país.
 - O registro guarda pessoas com a família; a tela converte em homens (`econ::WORKER_SHARE`).
+- O painel do estado, nas colônias também, diz o mesmo dos homens de lá: os quatro ofícios que mais
+  deram soldados, o resto numa linha, e a parte de cada ofício do estado que está de farda.
 - **Falta:**
-  - o mesmo por estado, no mapa ou na aba da população;
-  - as colônias por ofício.
+  - uma camada do mapa com a parte dos trabalhadores de farda;
+  - as colônias por ofício na aba Forças (hoje só no painel de cada estado).
 
 ### Soldo, teto da convocação e munição da frente (OB1b, CV1 e MU1, print 267)
 
