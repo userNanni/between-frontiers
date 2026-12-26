@@ -236,7 +236,7 @@ pub fn mend(cat: &Catalogue, world: &GameWorld, rate: i64, month: i64, hand_farm
                 kept += paid.mul_ratio(part, 1000);
             }
             let left = &mut out.wear[at].2;
-            *left = *left * (Fixed::ONE - kept);
+            *left *= Fixed::ONE - kept;
         }
         out.costs.push(fund - cash);
     }
