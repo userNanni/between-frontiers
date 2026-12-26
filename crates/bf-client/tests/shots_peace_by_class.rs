@@ -46,7 +46,7 @@ fn peace_by_class() {
     while s.clock().date < Date::new(1930, 12, 1) {
         s.sim.step();
     }
-    // The country still growing toward its law, the most Januaries away.
+    // The country growing toward its law that is the most men away after five Januaries.
     let world = s.world();
     let (tag, line) = (0..world.war.countries.len())
         .filter_map(|ci| {
@@ -60,7 +60,7 @@ fn peace_by_class() {
             let tag = world.countries.iter().nth(ci)?.1.tag.clone();
             (l.target > l.here).then_some((tag, l))
         })
-        .max_by_key(|(_, l)| (l.years.unwrap_or(0), l.target - l.here))
+        .max_by_key(|(_, l)| l.later.map(|later| l.target - later))
         .expect("an army growing toward its law");
     eprintln!("{tag}: {line:?}");
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
