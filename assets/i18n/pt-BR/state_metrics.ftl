@@ -16,4 +16,7 @@ economy-tab-states = Estados
 states-basis = Os estados do país, metrópole e colônias ({ $n }), com os números do mês. Clique numa linha para ver o estado no mapa; clique numa coluna para ordenar.
 states-col-state = Estado
 states-col-gdp = PIB estimado
+states-col-jobless = Desemprego
+states-total = Desemprego { $jobless } ({ $n } sem emprego) · ocupados { $employed } da força de trabalho · renda por pessoa { $income } por ano
+states-total-tip = Soma dos estados da lista, com os números deste mês; o PIB da barra é o do último ano completo. O desemprego não conta os camponeses, que vivem do que plantam. A renda é o ritmo da última semana × 52, depois dos impostos.
 states-colony = { $state } (colônia)

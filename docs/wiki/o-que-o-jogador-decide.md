@@ -22,7 +22,7 @@ Toda decisão sobre um lugar também começa no mapa: o botão direito, parado, 
 | Pesquisa: foco | `SetResearch` | Pesquisa: clique numa tecnologia; "Limpar foco" | R abre; Delete limpa o foco | no jogo |
 | Impostos por classe, ou regra automática | `SetTaxRates` | Governo → Orçamento | G abre; B a aba | no jogo |
 | Prioridades das obras públicas | `SetPublicPriority` | Governo → Obras → "O que a regra constrói"; o Orçamento tem o atalho | G, Shift+B | no jogo |
-| Lei de migração | `SetMigrationLaw` | Governo → Leis → "Circulação interna", abaixo das leis do grupo; o Orçamento tem o atalho | G, L | no jogo |
+| Mudança de moradia dentro do país | `SetMigrationLaw` | Governo → Leis → "Circulação interna", abaixo das leis do grupo; o Orçamento tem o atalho | G, L | no jogo |
 | Campanha de alfabetização de adultos: começar ou parar | `LiteracyCampaign` | Governo → Orçamento → "Campanha de alfabetização", com confirmação; só com a regra do ensino ligada (`data/rules.ron`) | G, B | no jogo, regra desligada (PR do ensino) |
 | Taxa de juros do banco central, ou regra automática | `SetPolicyRate` | Governo → Moeda e dívida | G abre; M a aba | no jogo |
 | Banco central: histórico, autônomo ou subordinado | `SetCentralBank` | Governo → Moeda e dívida | G, M | no jogo |
