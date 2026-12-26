@@ -380,8 +380,21 @@ pub struct CameFrom {
     pub unrecorded: i64,
     /// All those of the colonies.
     pub colonies: i64,
+    /// Those of the colonies by the trade they left there, as `trades`, and without a recorded one.
+    pub colony_trades: Vec<(usize, i64, f64)>,
+    pub colony_unrecorded: i64,
     /// The last monthly settlement in these numbers ([`last_settlement`]).
     pub settled: Option<Date>,
+}
+
+impl CameFrom {
+    /// Whether the colonies' trades say something: at least 1 % of the men there have one. The
+    /// colonial troops of the start have none, and only new ones ordered bring them; the monthly
+    /// shuffle of the garrisons between states records a man or two.
+    pub fn colonies_by_trade(&self) -> bool {
+        let recorded: i64 = self.colony_trades.iter().map(|t| t.1).sum();
+        recorded > 0 && recorded * 100 >= self.colonies
+    }
 }
 
 /// The last 1st of a month `clock` has run, when `econ::monthly` settles who took and who left the
@@ -402,14 +415,12 @@ pub fn state_came_from(people: [i64; prof::P], called: [i64; prof::P]) -> CameFr
 /// `regions`: whether it is a colony, its people by trade and those of the record.
 fn came_from(regions: impl Iterator<Item = (bool, [i64; prof::P], [i64; prof::P])>) -> CameFrom {
     let men = |people: f64| (people * f(WORKER_SHARE)).round() as i64;
-    let (mut by, mut unrecorded, mut colonies) = ([0.0; prof::P], 0.0, 0.0);
-    let mut stayed = [0.0; prof::P];
+    let (mut unrecorded, mut colonies) = ([0.0; 2], 0.0);
+    // By trade, of the metropole and of the colonies: in uniform and still in the trade.
+    let mut sides = [([0.0; prof::P], [0.0; prof::P]); 2];
     for (colony, people, called) in regions {
         let uniform = people[prof::SOLDIER].max(0) as f64;
-        if colony {
-            colonies += uniform;
-            continue;
-        }
+        let (by, stayed) = &mut sides[usize::from(colony)];
         let all = called.iter().sum::<i64>() as f64;
         // The dead of the month leave the record only at the next draft (`econ::called::draft`).
         let alive = if all > uniform { uniform / all } else { 1.0 };
@@ -419,18 +430,26 @@ fn came_from(regions: impl Iterator<Item = (bool, [i64; prof::P], [i64; prof::P]
         for (s, n) in stayed.iter_mut().zip(people) {
             *s += n.max(0) as f64;
         }
-        unrecorded += (uniform - all).max(0.0);
+        if colony {
+            colonies += uniform;
+        }
+        unrecorded[usize::from(colony)] += (uniform - all).max(0.0);
     }
-    let mut trades: Vec<(usize, i64, f64)> = by
-        .iter()
-        .enumerate()
-        .map(|(i, &n)| (i, men(n), n / (n + stayed[i]).max(1.0)))
-        .filter(|&(_, n, _)| n > 0)
-        .collect();
-    trades.sort_by_key(|&(i, n, _)| (std::cmp::Reverse(n), i));
+    let [trades, colony_trades] = sides.map(|(by, stayed)| {
+        let mut trades: Vec<(usize, i64, f64)> = by
+            .iter()
+            .enumerate()
+            .map(|(i, &n)| (i, men(n), n / (n + stayed[i]).max(1.0)))
+            .filter(|&(_, n, _)| n > 0)
+            .collect();
+        trades.sort_by_key(|&(i, n, _)| (std::cmp::Reverse(n), i));
+        trades
+    });
     CameFrom {
         trades,
-        unrecorded: men(unrecorded),
+        colony_trades,
+        unrecorded: men(unrecorded[0]),
+        colony_unrecorded: men(unrecorded[1]),
         colonies: men(colonies),
         settled: None,
     }
@@ -1694,6 +1713,15 @@ mod tests {
             [(prof::PEASANT, 280, 0.1), (prof::CLERK, 120, 0.25)]
         );
         assert_eq!((v.unrecorded, v.colonies), (200, 100));
+        // 50 of the colony's 9,050 peasants.
+        assert_eq!(v.colony_trades, [(prof::PEASANT, 20, 50.0 / 9_050.0)]);
+        assert_eq!(v.colony_unrecorded, 80);
+        assert!(v.colonies_by_trade());
+        let few = CameFrom {
+            colonies: 2_001,
+            ..v
+        };
+        assert!(!few.colonies_by_trade() && !CameFrom::default().colonies_by_trade());
     }
 
     /// A state reads its own, a colony's by trade too: 100 of its 400 peasants.

@@ -1218,6 +1218,12 @@ fn came_from(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
     if c.unrecorded > 0 {
         bf_ui_kit::small(ui, &i18n.tr("forces-came-from-unrecorded-note"));
     }
+    if c.colonies_by_trade() {
+        bf_ui_kit::gap(ui, space::SM);
+        bf_ui_kit::caption(ui, &i18n.tr("forces-came-from-colonies-by-trade"));
+        super::state_panel::trades_in_uniform(ui, i18n, &c.colony_trades, c.colony_unrecorded);
+        bf_ui_kit::small(ui, &i18n.tr("forces-came-from-colonies-note"));
+    }
 }
 
 /// OB1 B (`call_up_by_kit`): the reserve reports only as far as the depot equips it.
