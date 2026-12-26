@@ -1708,7 +1708,9 @@ fn snapshot_of(
             g
         })
         .map(Arc::new),
-        laws: crate::laws_view::Live::read(session.world(), session.player()).map(Arc::new),
+        laws: crate::laws_view::Live::read(session.world(), session.player())
+            .map(|l| l.on(session.world(), session.clock().date))
+            .map(Arc::new),
     }
 }
 

@@ -1,6 +1,7 @@
 //! The country panel names who heads the government (`characters`), with the effect on hover. The
 //! line is gone once the head dies and with the switch off, and fits every logical screen in both
-//! languages with the longest name of the characters' file.
+//! languages with the longest name of the characters' file. The legitimacy block of the top bar
+//! gives the head's part on hover, by name.
 
 mod common;
 use common::layout::*;
@@ -138,6 +139,35 @@ fn the_country_panel_names_the_head_of_government_while_there_is_one() {
                 if !until(&mut h, |h| has(h, effect)) {
                     failures.push(format!("{name}: the hover does not say the effect"));
                 }
+            }
+            // The block is not in the standard set: put it first.
+            h.key_press(egui::Key::C);
+            let layout = &mut h.state_mut().shared.hud.layout;
+            let mut tiles = vec!["legitimacy".to_owned()];
+            tiles.extend(layout.tiles().iter().map(|k| (*k).to_owned()));
+            layout.set_tiles(tiles);
+            h.run_steps(6);
+            let (block, part) = if locale == "en" {
+                ("Legitimacy", "Head of government, ")
+            } else {
+                ("Legitimidade", "Chefe de governo, ")
+            };
+            let by = egui_kittest::kittest::by().label_contains(block);
+            match h.query_all(by).next() {
+                Some(n) => n.hover(),
+                None => failures.push(format!("{name}: no {block:?} block")),
+            }
+            let consent = if locale == "en" {
+                "Consent to the laws"
+            } else {
+                "Consentimento às leis"
+            };
+            if !until(&mut h, |h| has(h, consent)) {
+                failures.push(format!("{name}: the block has no hover"));
+            }
+            let whose = format!("{part}{}", longest.name);
+            if has(&h, &whose) != shown {
+                failures.push(format!("{name}: {whose:?} on the block, wanted {shown}"));
             }
             drop(h);
             let _ = std::fs::remove_dir_all(&user);

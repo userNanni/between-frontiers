@@ -79,6 +79,81 @@ fn character_effects() {
             "character_effects",
             &format!("255-character-effects-{name}"),
         );
+        // The parts of the legitimacy, on the hover of its block in the top bar.
+        h.key_press(egui::Key::J);
+        let layout = &mut h.state_mut().shared.hud.layout;
+        let mut tiles = vec!["legitimacy".to_owned()];
+        tiles.extend(layout.tiles().iter().map(|k| (*k).to_owned()));
+        layout.set_tiles(tiles);
+        settle(&mut h);
+        let block = if locale == "en" {
+            "Legitimacy: "
+        } else {
+            "Legitimidade: "
+        };
+        h.query_all(egui_kittest::kittest::by().label_contains(block))
+            .next()
+            .expect("the legitimacy block")
+            .hover();
+        settle(&mut h);
+        shot(
+            &mut h,
+            "character_effects",
+            &format!("255c-legitimacy-parts-{name}"),
+        );
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// Put in for the screen, not a result of the game: Hitler leading the revisionist movement of a
+/// Germany where it is strong, with his part of the pressure on his card.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn leader_push() {
+    let env = rules_env::rules_env();
+    env.set(RULES);
+    let switches = bf_sim::game::Switches::parse(RULES).expect("switches");
+    let mut s = session("GER", Date::new(1925, 2, 2), switches);
+    let text = std::fs::read_to_string(root().join("data/history/characters.ron")).expect("file");
+    let file: bf_sim::characters::CharactersFile = ron::from_str(&text).expect("characters");
+    let mut all = file.characters.iter();
+    let i = all.position(|c| c.key == "hitler").expect("hitler");
+    let data = bf_sim::data::GameData::load(&root()).expect("game data");
+    let politics = data.politics.expect("politics");
+    let k = politics.movement("revisionism").expect("revisionism");
+    let world = s.sim.world_mut();
+    let ger = {
+        let mut all = world.countries.iter();
+        all.position(|(_, c)| c.tag == "GER").expect("GER")
+    };
+    world.characters.characters[i].appeared = Some((1925, 1, 8));
+    let led = &mut world.politics.movements[ger][k];
+    led.leader = Some(i as u32);
+    led.support = 220;
+    led.pressure = 260;
+    let user = std::env::temp_dir().join(format!("bf-shots-leader-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    for (locale, size, name) in [
+        ("pt-BR", egui::vec2(1600.0, 900.0), "pt"),
+        ("en", egui::vec2(1280.0, 720.0), "en-1280"),
+    ] {
+        let home = user.join(name);
+        let save = write_campaign(&home, &s, "Líder", "GER");
+        let mut h = harness(home.clone(), locale, size);
+        open(&mut h, save);
+        settle(&mut h);
+        h.key_press(egui::Key::J);
+        h.run_steps(4);
+        h.query_all(egui_kittest::kittest::by().label_contains("Adolf Hitler ("))
+            .next()
+            .expect("the agitator")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(
+            &mut h,
+            "character_effects",
+            &format!("255b-leader-push-{name}"),
+        );
     }
     let _ = std::fs::remove_dir_all(&user);
 }
