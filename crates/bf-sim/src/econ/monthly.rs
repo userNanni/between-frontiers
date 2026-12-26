@@ -485,7 +485,7 @@ fn labour_region(
         informal,
         laid_off,
         pioneers: (r.pioneer_km2, None),
-        by_vacancy: mv.by_vacancy,
+        by_vacancy: moves.by_vacancy,
     }
 }
 
