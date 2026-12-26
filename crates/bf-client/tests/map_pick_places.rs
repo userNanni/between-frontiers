@@ -14,8 +14,10 @@ mod sea_case;
 
 use std::collections::BTreeSet;
 
+use bf_client::map::lens::Lens;
 use bf_client::screens::country_find;
 use bf_client::screens::fleet::{Draft, Kind};
+use bf_client::screens::lens_panel::choose;
 use bf_client::screens::map_pick::{CountryFor, Place, Purpose, Request};
 use bf_client::screens::{government, journal, war};
 use bf_sim::treaty::{Clause, ClauseKind, Side};
@@ -92,6 +94,30 @@ fn light_leans(h: &mut H, texel: egui::Pos2, case: &str) {
         seen += on_screen.len();
     }
     assert!(seen >= 6, "{case}: {seen} points of the light in sight");
+}
+
+/// With the whole table in sight, its papers are painted after the images called `on_map`: what is
+/// laid on the map does not colour them.
+fn table_on_top(h: &mut H, on_map: &str, case: &str) {
+    let v = h.state_mut().shared.map_view.as_mut().unwrap();
+    v.camera.as_mut().unwrap().zoom = 0.0;
+    h.run_steps(3);
+    let textures = h.ctx.tex_manager();
+    let names: Vec<String> = h
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Mesh(mesh) => Some(textures.read().meta(mesh.texture_id)?.name.clone()),
+            _ => None,
+        })
+        .collect();
+    let last = names.iter().rposition(|n| n.starts_with(on_map));
+    let paper = names.iter().position(|n| n == "Paper" || n == "Card");
+    let (Some(last), Some(paper)) = (last, paper) else {
+        panic!("{case}: {on_map} at {last:?}, the table's papers at {paper:?}");
+    };
+    assert!(last < paper, "{case}: {on_map} lies over the table");
 }
 
 /// The bar of the choice under way fits at both sizes the owner plays in.
@@ -278,6 +304,7 @@ fn countries_their_states_and_the_sea() {
         bar_fits(&mut h, &format!("{locale} zone"), &mut failures);
         let texel = inside_zone(&h, zone);
         light_leans(&mut h, texel, locale);
+        table_on_top(&mut h, "pick-zone", locale);
         let far = other_zone(&h, &fleet.zones);
         let texel = inside_zone(&h, far);
         click_texel(&mut h, texel, PointerButton::Primary);
@@ -295,6 +322,12 @@ fn countries_their_states_and_the_sea() {
             click_state(&mut h, state);
             assert_eq!(draft(&h).state, Some(state));
         }
+
+        // The sea lens, too, stays under what lies on the table.
+        let shared = &mut h.state_mut().shared;
+        let world = shared.world.as_ref().unwrap();
+        choose(shared.map_view.as_mut().unwrap(), world, Lens::Sea, 1925);
+        table_on_top(&mut h, "sea-overlay", locale);
 
         // Nothing was sent: no force, demand or embargo more.
         std::thread::sleep(std::time::Duration::from_millis(300));

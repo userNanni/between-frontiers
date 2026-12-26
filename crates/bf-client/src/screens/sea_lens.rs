@@ -511,4 +511,5 @@ pub fn route_panel(
     let used = ui.min_rect().bottom() - top + space::LG * 2.0;
     ui.ctx()
         .data_mut(|d| d.insert_temp(id, used.min(screen.height() * 0.6)));
+    out
 }

@@ -2,18 +2,28 @@
 //! shots_table -- --ignored`; images in `target/screenshots/table/`. `BF_YEAR` runs the
 //! simulation to that year first.
 
+mod common;
+#[path = "common/pen_case.rs"]
+mod pen_case;
 #[path = "common/shots.rs"]
 mod shots;
 
 use bf_client::app::Transition;
 use bf_client::map::Camera;
 use bf_client::map::lens::Lens;
+use bf_client::pen::Tool;
+use bf_client::screens::Screen;
 use bf_client::screens::lens_panel::choose;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
+use pen_case::drag;
 use shots::*;
 
 const THEME: &str = "table";
+
+/// Map ids of the states at the ends of the route.
+const BOMBAY: u16 = 358;
+const LONDON: u16 = 276;
 
 type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
 
@@ -142,6 +152,24 @@ fn sea_lens_edge() {
             settle(&mut h);
             shot(&mut h, THEME, &format!("{name}-{tag}"));
         }
+        // The player's pen from the map to the table, and the panel of a route over both.
+        look(&mut h, egui::pos2(4096.0, 2051.0), 0.0);
+        let Screen::Game(g) = &mut h.state_mut().screen else {
+            panic!("not in a campaign");
+        };
+        (g.sea_view_mut().from, g.sea_view_mut().to) = (Some(BOMBAY), Some(LONDON));
+        g.pen_mut().pick(Tool::Pen);
+        g.pen_mut().on = true;
+        settle(&mut h);
+        // From the telegram, down behind the panel, and up to the folders.
+        let corners = [(0.95, 0.5), (0.5, 0.82), (0.08, 0.6)].map(|(x, y)| size * egui::vec2(x, y));
+        let stroke: Vec<_> = corners
+            .windows(2)
+            .flat_map(|w| (0..=20).map(|i| (w[0] + (w[1] - w[0]) * (i as f32 / 20.0)).to_pos2()))
+            .collect();
+        drag(&mut h, &stroke);
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("511-sea-pen-route-{tag}"));
     }
     let _ = std::fs::remove_dir_all(&user);
 }
