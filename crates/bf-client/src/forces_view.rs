@@ -160,6 +160,9 @@ pub struct ForcesView {
     /// D2 (`depot_cap`): the depot against its ceiling, the equipment by the value of the
     /// ceiling and the ammunition last; `None` off.
     pub depot_cap: Option<Vec<DepotRow>>,
+    /// D2: the money for the depot in a week and the part the ceilings keep unspent, in real
+    /// dollars; `None` off or when nothing is left for the depot.
+    pub depot_unspent: Option<(f64, f64)>,
     /// The trades the soldiers left (`call_up_from_all`); `None` off.
     pub came_from: Option<CameFrom>,
     /// OB1b (`conscript_payroll`): the conscripts' and the reservists' pay; `None` off.
@@ -1275,6 +1278,9 @@ pub fn read(
             .map(|(k, r)| ((k != u64::MAX).then_some(k), r)),
         kit_short: bf_sim::war::system::kit_short(world, military, peace, ci),
         depot_cap: depot_rows(world, military, peace, ci, &m.price),
+        depot_unspent: bf_sim::war::depot_unspent(world, military, peace, cat, ci)
+            .filter(|u| u.left.is_positive())
+            .map(|u| (f(u.left), f(u.unspent))),
         pay,
         room,
         ammunition: bf_sim::war::ammunition_reading(world, military, peace, ci)
@@ -1877,6 +1883,7 @@ mod tests {
             kit: None,
             kit_short: Vec::new(),
             depot_cap: None,
+            depot_unspent: None,
             came_from: None,
             pay: None,
             room: None,

@@ -529,8 +529,9 @@ rolagem fica onde estava.
   em quantas semanas chega ao teto nesse passo; a menos de 1 % dele a linha diz "no teto", porque
   a compra para no teto e o desgaste vem depois. Duas notas dizem o que acontece no teto e com o
   que passa dele.
-- **Falta:**
-  - quanto dinheiro deixou de ser gasto por causa do teto.
+- Uma linha diz quanto dinheiro os tetos deixam sem gastar por semana e de quanto sobra para o
+  depósito (`war::depot_unspent`). É a conta da próxima compra com o orçamento, os preços e o
+  depósito de hoje, e as necessidades e encomendas da última semana. A regra não muda.
 
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
 
