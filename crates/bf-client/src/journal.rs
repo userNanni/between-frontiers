@@ -453,6 +453,7 @@ pub fn read_country(world: &GameWorld, c: usize, date: Date, rules: Rules<'_>) -
                 rules.politics,
                 c,
                 rules.wage_floor,
+                date,
             );
         }
         revolt_entries(world, mil, rules.civil, &mut entries);
