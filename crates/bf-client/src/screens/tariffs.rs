@@ -678,6 +678,21 @@ fn partner_cols(ui: &Ui, i18n: &I18n) -> PartnerCols {
     }
 }
 
+/// A partner's name, with its bond when it is a subject of the player's: "Canada · Dominion".
+fn partner_name(cx: &TabContext<'_>, tag: &str) -> String {
+    let name = country_name(cx.i18n, tag);
+    let bond = cx.world.and_then(|w| {
+        let c = w.countries.iter().find(|c| c.tag() == tag)?;
+        match &c.def.status {
+            bf_sim::scenario::Status::Subject { overlord, kind } if overlord == cx.tag => {
+                Some(cx.i18n.tr(&format!("subject-kind-{kind:?}")))
+            }
+            _ => None,
+        }
+    });
+    bond.map_or_else(|| name.clone(), |b| format!("{name} · {b}"))
+}
+
 /// The partners: the largest sellers, those with points, those picked by name.
 fn partners(
     ui: &mut Ui,
@@ -742,7 +757,7 @@ fn partners(
     for (row, p) in shown.iter().enumerate() {
         let pm = (table.partner(p.country).to_f64_lossy() * 1000.0).round() as i32;
         ui.horizontal(|ui| {
-            text_cell(ui, c.name, false, body(ui, country_name(i18n, &p.tag)));
+            text_cell(ui, c.name, false, body(ui, partner_name(cx, &p.tag)));
             let imports = if p.imports > 0.0 {
                 money_short(i18n, p.imports)
             } else {

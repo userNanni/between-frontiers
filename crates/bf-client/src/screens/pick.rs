@@ -461,11 +461,21 @@ fn owners_of(
                 .map(|o| o as u16),
         })
         .collect();
+    let bonds = (0..tags.len())
+        .map(|c| match w.borders.subjects.get(c) {
+            Some(s) => s.as_ref().map(|s| s.kind.clone()),
+            None => client.countries.get(c).and_then(|k| match &k.def.status {
+                bf_sim::scenario::Status::Subject { kind, .. } => Some(kind.clone()),
+                bf_sim::scenario::Status::Sovereign => None,
+            }),
+        })
+        .collect();
     bf_sim::borders::op::OwnersView {
         changes: w.borders.changes.len(),
         tags,
         owners,
         overlords,
+        bonds,
         people,
     }
 }

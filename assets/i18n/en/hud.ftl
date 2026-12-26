@@ -51,6 +51,7 @@ tile-taxes = Taxes
 tile-taxes-tip = Last week's taxes, a year at that pace, over last year's GDP.
 tile-debt = Public debt
 tile-debt-tip = The public debt in bonds and with the central bank, over last year's GDP. What is owed to other governments is kept apart.
+tile-gdp-with-colonies = Last year's GDP counts the colonies too.
 tile-debt-total = { $amount } · { $gdp } of last year's GDP
 tile-debt-interest = Interest in a year
 tile-inflation = Inflation

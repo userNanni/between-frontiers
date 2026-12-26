@@ -12,7 +12,9 @@ pub mod lens;
 pub mod sea;
 pub mod ship;
 pub mod table;
+pub mod trade_routes;
 pub mod vector;
+pub mod water;
 pub mod zones;
 
 use std::collections::BTreeSet;
@@ -545,6 +547,11 @@ impl Camera {
         };
     }
 
+    /// Whether any of the table is in the view: it is drawn then.
+    fn shows_table(&self, map: &MapData, rect: Rect) -> bool {
+        self.table && !sheet(map).contains_rect(self.sight(rect))
+    }
+
     /// Whether the table shows around the map.
     fn table_in_sight(&self, map: &MapData, view: Vec2) -> bool {
         let rim = RIM * table::unit(map);
@@ -880,7 +887,24 @@ impl MapView {
         k * k * (3.0 - 2.0 * k)
     }
 
+    /// The map and what lies on the table around it.
     pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        rect: Rect,
+        map: &MapData,
+        world: &World,
+        names: &dyn Fn(usize) -> String,
+        mode: MapMode,
+    ) -> MapResponse {
+        let out = self.show_sheet(ui, rect, map, world, names, mode);
+        self.paint_table(ui, rect, map);
+        out
+    }
+
+    /// The map alone, for who draws on it: what lies on the table comes over the sheet's edge, so
+    /// `paint_table` goes after all that is laid on the map.
+    pub fn show_sheet(
         &mut self,
         ui: &mut Ui,
         rect: Rect,
@@ -1089,7 +1113,7 @@ impl MapView {
         let origin = camera.center - view_size / 2.0;
         let texel_per_px = 1.0 / (camera.zoom * ppp);
         let sight = camera.sight(rect);
-        let table_shown = camera.table && !sheet(map).contains_rect(sight);
+        let table_shown = camera.shows_table(map, rect);
         let uniforms = gpu::Uniforms {
             view_origin: [origin.x, origin.y],
             view_size: [view_size.x, view_size.y],
@@ -1161,9 +1185,6 @@ impl MapView {
             &mut self.zones,
             uniforms.ground,
         );
-        if table_shown {
-            table::paint(ui, rect, &camera, map, &self.desk);
-        }
         if self.show_labels {
             self.paint_labels(ui, rect, &camera, map, names, mode);
             if shown > 0.0 {
@@ -1171,6 +1192,13 @@ impl MapView {
             }
         }
         out
+    }
+
+    /// What lies on the table, over the edge of the map.
+    pub fn paint_table(&self, ui: &Ui, rect: Rect, map: &MapData) {
+        if let Some(camera) = self.camera.filter(|c| c.shows_table(map, rect)) {
+            table::paint(ui, rect, &camera, map, &self.desk);
+        }
     }
 
     /// The names of the cities, under each; where two meet, the greater city keeps its own.

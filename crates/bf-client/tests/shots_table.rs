@@ -2,16 +2,28 @@
 //! shots_table -- --ignored`; images in `target/screenshots/table/`. `BF_YEAR` runs the
 //! simulation to that year first.
 
+mod common;
+#[path = "common/pen_case.rs"]
+mod pen_case;
 #[path = "common/shots.rs"]
 mod shots;
 
 use bf_client::app::Transition;
 use bf_client::map::Camera;
+use bf_client::map::lens::Lens;
+use bf_client::pen::Tool;
+use bf_client::screens::Screen;
+use bf_client::screens::lens_panel::choose;
 use egui_kittest::kittest::Queryable;
 use laplace_schelling::calendar::Date;
+use pen_case::drag;
 use shots::*;
 
 const THEME: &str = "table";
+
+/// Map ids of the states at the ends of the route.
+const BOMBAY: u16 = 358;
+const LONDON: u16 = 276;
 
 type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
 
@@ -112,6 +124,63 @@ fn table() {
                 }
             }
         }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The sea lens at the map's edge: its colours stay under what lies on the table.
+#[test]
+#[ignore = "needs a GPU (or software Vulkan) and the generated map; run with --ignored"]
+fn sea_lens_edge() {
+    let user = user("sea");
+    for (size, tag) in [
+        (egui::vec2(1280.0, 720.0), "1280"),
+        (egui::vec2(1920.0, 1080.0), "1920"),
+    ] {
+        let mut h = game(&user, size);
+        let shared = &mut h.state_mut().shared;
+        let view = shared.map_view.as_mut().expect("the map");
+        let world = shared.world.as_ref().expect("the world");
+        choose(view, world, Lens::Sea, 1925);
+        let whole = size.x / 8192.0;
+        for (name, at, zoom) in [
+            ("508-sea-table", egui::pos2(4096.0, 2051.0), 0.0),
+            ("509-sea-corner", egui::pos2(8300.0, 4200.0), whole * 2.2),
+            ("510-sea-corner", egui::pos2(-100.0, -100.0), whole * 2.2),
+        ] {
+            look(&mut h, at, zoom);
+            settle(&mut h);
+            shot(&mut h, THEME, &format!("{name}-{tag}"));
+        }
+        // The player's pen from the map to the table, and the panel of a route over both.
+        look(&mut h, egui::pos2(4096.0, 2051.0), 0.0);
+        let Screen::Game(g) = &mut h.state_mut().screen else {
+            panic!("not in a campaign");
+        };
+        (g.sea_view_mut().from, g.sea_view_mut().to) = (Some(BOMBAY), Some(LONDON));
+        g.pen_mut().pick(Tool::Pen);
+        g.pen_mut().on = true;
+        settle(&mut h);
+        // From the telegram, down behind the panel, and up to the folders.
+        let corners = [(0.95, 0.5), (0.5, 0.82), (0.08, 0.6)].map(|(x, y)| size * egui::vec2(x, y));
+        let stroke: Vec<_> = corners
+            .windows(2)
+            .flat_map(|w| (0..=20).map(|i| (w[0] + (w[1] - w[0]) * (i as f32 / 20.0)).to_pos2()))
+            .collect();
+        drag(&mut h, &stroke);
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("511-sea-pen-route-{tag}"));
+        // With the map mode picker open, and then without the pen.
+        h.state_mut().shared.hud.layout.map_modes_open = true;
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("515-sea-route-modes-pen-{tag}"));
+        let Screen::Game(g) = &mut h.state_mut().screen else {
+            panic!("not in a campaign");
+        };
+        g.pen_mut().on = false;
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("516-sea-route-modes-{tag}"));
+        h.state_mut().shared.hud.layout.map_modes_open = false;
     }
     let _ = std::fs::remove_dir_all(&user);
 }

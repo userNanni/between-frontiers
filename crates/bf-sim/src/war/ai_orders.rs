@@ -97,15 +97,31 @@ pub fn category(key: &str, domain: Domain) -> Option<ArmsCategory> {
     }
 }
 
+/// The capped category of a unit type in `generation`: as [`category`], but with
+/// `Switches::caps_bind_conversions` a generation without armoured vehicles (the infantry on
+/// lorries of 1925) is not armour. `None` as the generation: the type as a whole.
+pub fn category_at(mil: &Military, ty: u16, generation: Option<u8>) -> Option<ArmsCategory> {
+    let t = &mil.types[usize::from(ty)];
+    let cat = category(&t.key, t.domain)?;
+    if cat == ArmsCategory::Armor
+        && let (Some(good), Some(g)) = (mil.armour_good, generation)
+        && !mil
+            .spec(ty, usize::from(g))
+            .equipment
+            .iter()
+            .any(|(x, _)| *x == good)
+    {
+        return None;
+    }
+    Some(cat)
+}
+
 /// What country `c` holds in a category by type (`ArmsCategory::by_type`), in elements: for the
 /// screen and the test of the cap.
 pub fn holdings(mil: &Military, c: &CountryWar, cat: ArmsCategory) -> Fixed {
     c.formations
         .iter()
-        .filter(|f| {
-            let t = &mil.types[f.unit as usize];
-            category(&t.key, t.domain) == Some(cat)
-        })
+        .filter(|f| category_at(mil, f.unit, Some(f.generation)) == Some(cat))
         .map(|f| f.elements)
         .sum()
 }

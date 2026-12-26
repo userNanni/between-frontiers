@@ -68,6 +68,16 @@ impl AgreementLine {
         Some((year, (last - year * 12) as u8))
     }
 
+    /// The day (ISO) the last clause ends when every clause has its own end; `None` while one
+    /// lasts without end. An agreement may end this way with no term of its own.
+    pub fn clauses_until(&self) -> Option<&str> {
+        let mut last = None;
+        for c in &self.clauses {
+            last = last.max(Some(c.until.as_deref()?));
+        }
+        last
+    }
+
     /// [`Self::peace_until`] while the hold lasts, read in `now` (year, month).
     pub fn still_held(&self, cooldown: u32, now: (i32, u8)) -> Option<(i32, u8)> {
         self.peace_until(cooldown).filter(|&until| until >= now)
@@ -594,6 +604,24 @@ mod tests {
         let a = line("agreement-1", Some(1950));
         assert_eq!(a.still_held(54, (1955, 5)), Some((1955, 5)));
         assert_eq!(a.still_held(54, (1955, 6)), None);
+    }
+
+    /// The end of the last clause, and none while one clause has no end.
+    #[test]
+    fn an_agreement_ends_with_its_last_clause() {
+        let clause = |until: Option<&str>| ClauseLine {
+            key: "occupation",
+            givers: vec!["GER".into()],
+            receivers: vec!["FRA".into()],
+            mine: true,
+            until: until.map(str::to_owned),
+        };
+        let mut a = line("rhineland_occupation", None);
+        assert_eq!(a.clauses_until(), None);
+        a.clauses = vec![clause(Some("1935-03-01")), clause(Some("1935-01-10"))];
+        assert_eq!(a.clauses_until(), Some("1935-03-01"));
+        a.clauses.push(clause(None));
+        assert_eq!(a.clauses_until(), None);
     }
 
     /// Only a treaty signed at the table, and only the parties across it from the player.
