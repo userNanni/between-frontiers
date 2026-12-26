@@ -308,6 +308,13 @@ fn extra_items(i18n: &I18n, x: &Extra<'_>) -> Vec<(&'static str, Item)> {
             i18n.tr("tile-debt-interest"),
             money_short(i18n, fx(g.budget.interest) * WEEKS),
         )))
+        // Reparations and war debts: owed, and not part of the public debt above.
+        .chain((g.owed_governments > 0.0).then(|| {
+            (
+                i18n.tr("gov-debt-governments"),
+                money_short(i18n, g.owed_governments),
+            )
+        }))
         .collect();
     }
     out.push(debt);

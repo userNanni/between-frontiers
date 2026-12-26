@@ -50,7 +50,7 @@ tile-balance-tip = Saldo anual estimado = (receita − despesa) da última seman
 tile-taxes = Impostos
 tile-taxes-tip = Impostos da última semana, num ano nesse ritmo, sobre o PIB do ano passado.
 tile-debt = Dívida pública
-tile-debt-tip = Tudo o que o Estado deve, sobre o PIB do ano passado.
+tile-debt-tip = A dívida pública: o que o Estado deve em títulos e ao banco central, sobre o PIB do ano passado.
 tile-debt-total = { $amount } · { $gdp } do PIB do ano passado
 tile-debt-interest = Juros num ano
 tile-inflation = Inflação

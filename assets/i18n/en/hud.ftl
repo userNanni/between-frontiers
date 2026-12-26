@@ -50,7 +50,7 @@ tile-balance-tip = Estimated yearly balance = last week's (revenue − spending)
 tile-taxes = Taxes
 tile-taxes-tip = Last week's taxes, a year at that pace, over last year's GDP.
 tile-debt = Public debt
-tile-debt-tip = All the state owes, over last year's GDP.
+tile-debt-tip = The public debt: what the state owes in bonds and to the central bank, over last year's GDP.
 tile-debt-total = { $amount } · { $gdp } of last year's GDP
 tile-debt-interest = Interest in a year
 tile-inflation = Inflation
