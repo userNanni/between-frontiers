@@ -30,8 +30,11 @@ pub struct FrontRow {
     /// hand after it, until the next order.
     pub exception: bool,
     pub objective: Option<u16>,
-    /// Enemy states next to its states: what it may aim at.
+    /// Enemy states next to its states: what it may aim at, those of its own enemy first.
     pub targets: Vec<u16>,
+    /// Of `targets`, the states another enemy holds, with its tag: a front fights every enemy its
+    /// states touch.
+    pub others: Vec<(u16, String)>,
     /// Its divisions, ready or on the way.
     pub divisions: usize,
     /// Divisions on the way to it: (id, weeks left).
@@ -209,16 +212,17 @@ pub fn read(
                 .sum()
         })
     };
-    let targets_of = |states: &[u16]| -> Vec<u16> {
-        let mut out: BTreeSet<u16> = BTreeSet::new();
+    // With who holds each, the front's own enemy first.
+    let targets_of = |states: &[u16], enemy: u16| -> Vec<(u16, u16)> {
+        let mut out: BTreeSet<(bool, u16, u16)> = BTreeSet::new();
         for s in states {
             for n in setup.neighbours.get(s).into_iter().flatten() {
-                if holder(*n).is_some_and(|h| enemies.contains(&h)) {
-                    out.insert(*n);
+                if let Some(h) = holder(*n).filter(|h| enemies.contains(h)) {
+                    out.insert((h != enemy, *n, h));
                 }
             }
         }
-        out.into_iter().collect()
+        out.into_iter().map(|(_, n, h)| (n, h)).collect()
     };
     // Men of a division: its share of its kind's formations.
     let cw = world.war.countries.get(usize::from(ci));
@@ -301,6 +305,7 @@ pub fn read(
                 .iter()
                 .filter(|d| d.place == Place::Front(f.id))
                 .collect();
+            let targets = targets_of(&f.states, f.enemy);
             FrontRow {
                 id: f.id,
                 enemy: tag_of(f.enemy),
@@ -310,7 +315,12 @@ pub fn read(
                 attack: f.attack,
                 exception: f.attack != world.war.fighting.posture(ci, f.enemy).unwrap_or(false),
                 objective: f.objective,
-                targets: targets_of(&f.states),
+                targets: targets.iter().map(|(s, _)| *s).collect(),
+                others: targets
+                    .iter()
+                    .filter(|(_, h)| *h != f.enemy)
+                    .map(|(s, h)| (*s, tag_of(*h)))
+                    .collect(),
                 divisions: on.len(),
                 incoming: on
                     .iter()

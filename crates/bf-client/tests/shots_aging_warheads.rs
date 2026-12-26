@@ -88,6 +88,19 @@ fn aging_and_warheads() {
         settle(&mut h);
         scroll_to(&mut h, cost);
         shot(&mut h, THEME, &format!("425-aging-{tag}"));
+        // The fraction behind the whole ships, in the tip.
+        let ships = if tag == "pt" {
+            "Encouraçados: "
+        } else {
+            "Battleships: "
+        };
+        scroll_to(&mut h, ships);
+        h.query_all(egui_kittest::kittest::by().label_contains(ships))
+            .next()
+            .expect("the battleships")
+            .hover();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("425b-aging-tip-{tag}"));
         drop(h);
 
         let home = user.join(format!("cap-{tag}"));

@@ -3003,43 +3003,128 @@ pub fn by_class_reading(
     ci: usize,
     months: Option<u16>,
 ) -> Option<(i64, ByClassParts)> {
-    let rule = peace.by_class.as_ref()?;
-    if peace.peace_size != PeaceSize::ShareOfServiceAge {
-        return None;
-    }
-    let c = world.war.countries.get(ci)?;
-    if c.mobilized || c.peace_share == Fixed::ZERO {
-        return None;
-    }
-    let of_age = men_of_service_age(&mil.rules, world, ci);
-    let land_men: i64 = c
-        .formations
-        .iter()
-        .filter(|f| {
-            mil.types[f.unit as usize].domain == Domain::Land
-                && !f.called_up
-                && !f.raised
-                && !f.colonial
-        })
-        .map(|f| men(mil, f))
-        .sum();
-    if of_age == 0 || land_men <= 0 {
-        return None;
-    }
-    let tag = &world.countries.iter().nth(ci)?.1.tag;
     let law = law_in_force(world, politics, ci);
-    let serving = months.or_else(|| world.war.reserve.of(ci as u16).map(|r| r.serving_months));
-    let parts = by_class_parts(
-        rule,
-        peace.reserve_cohorts.as_ref(),
-        serving,
-        tag,
-        (law, c.law_then),
-        (of_age, mil.rules.service_age),
-        c.peace_share * of_age as i64,
-        land_men,
-    );
-    Some((land_men, parts))
+    let r = ClassArmy::of(world, mil, peace, ci, law, months)?;
+    Some((r.land_men, r.parts(r.land_men)))
+}
+
+/// The army in peace by the class of country `ci` were `law` its `conscription` effect, for the
+/// screen of the laws: the men under arms today, the law's target and the size each of the next
+/// `januaries` gives, with today's men of service age and months in effect, and without the
+/// budget's cap. `None` as in [`by_class_reading`]. The tick does not call it.
+pub fn by_class_ahead(
+    world: &GameWorld,
+    mil: &Military,
+    peace: &PeaceRules,
+    ci: usize,
+    law: i32,
+    januaries: usize,
+) -> Option<ByClassAhead> {
+    let r = ClassArmy::of(world, mil, peace, ci, law, None)?;
+    let sizes = std::iter::successors(Some(r.land_men), |&men| Some(r.january(men)))
+        .skip(1)
+        .take(januaries)
+        .collect();
+    Some(ByClassAhead {
+        here: r.land_men,
+        target: r.parts(r.land_men).target.max(Fixed::ZERO).to_int_floor(),
+        sizes,
+    })
+}
+
+/// What [`by_class_ahead`] reads of a law.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ByClassAhead {
+    pub here: i64,
+    pub target: i64,
+    /// The size each January gives, the next one first.
+    pub sizes: Vec<i64>,
+}
+
+/// What [`by_class`] takes for one country, read from the world for the screens.
+struct ClassArmy<'a> {
+    rule: &'a super::ByClassRule,
+    reserve: Option<&'a super::reserve::ReserveRule>,
+    serving: Option<u16>,
+    tag: &'a str,
+    laws: (i32, i32),
+    ages: (u64, (u32, u32)),
+    base: Fixed,
+    land_men: i64,
+}
+
+impl<'a> ClassArmy<'a> {
+    fn of(
+        world: &'a GameWorld,
+        mil: &Military,
+        peace: &'a PeaceRules,
+        ci: usize,
+        law: i32,
+        months: Option<u16>,
+    ) -> Option<Self> {
+        let rule = peace.by_class.as_ref()?;
+        if peace.peace_size != PeaceSize::ShareOfServiceAge {
+            return None;
+        }
+        let c = world.war.countries.get(ci)?;
+        if c.mobilized || c.peace_share == Fixed::ZERO {
+            return None;
+        }
+        let of_age = men_of_service_age(&mil.rules, world, ci);
+        let land_men: i64 = c
+            .formations
+            .iter()
+            .filter(|f| {
+                mil.types[f.unit as usize].domain == Domain::Land
+                    && !f.called_up
+                    && !f.raised
+                    && !f.colonial
+            })
+            .map(|f| men(mil, f))
+            .sum();
+        if of_age == 0 || land_men <= 0 {
+            return None;
+        }
+        Some(Self {
+            rule,
+            reserve: peace.reserve_cohorts.as_ref(),
+            serving: months.or_else(|| world.war.reserve.of(ci as u16).map(|r| r.serving_months)),
+            tag: &world.countries.iter().nth(ci)?.1.tag,
+            laws: (law, c.law_then),
+            ages: (of_age, mil.rules.service_age),
+            base: c.peace_share * of_age as i64,
+            land_men,
+        })
+    }
+
+    /// The parts of the rule with `men` under arms.
+    fn parts(&self, men: i64) -> ByClassParts {
+        by_class_parts(
+            self.rule,
+            self.reserve,
+            self.serving,
+            self.tag,
+            self.laws,
+            self.ages,
+            self.base,
+            men,
+        )
+    }
+
+    /// The size a January gives an army of `men`.
+    fn january(&self, men: i64) -> i64 {
+        by_class(
+            self.rule,
+            self.reserve,
+            self.serving,
+            self.tag,
+            self.laws,
+            self.ages,
+            self.base,
+            men,
+        )
+        .to_int_floor()
+    }
 }
 
 /// What the budget cap (`Switches::peace_army_budget`) reads for country `ci` this week.

@@ -242,6 +242,8 @@ journal-programme-test-explain = O teste torna o arsenal conhecido de todos: at�
 journal-aging-title = Navios e aviões dão baixa em janeiro
 journal-aging-cause = Chegam ao fim da vida e saem das forças em janeiro de { $year }; o equipamento vira sucata. Os países da IA repõem os seus; os seus, você encomenda em Forças.
 journal-aging-type = { $unit }
+journal-under-one = menos de 1
+journal-whole-tip = A conta é de { $n }: as idades de 1925 foram espalhadas por igual, e a cada ano chega ao fim da vida uma fração.
 journal-aging-cost = Repor na geração mais nova, a preços de hoje
 
 outliner-partner-left = Pacto rompido: { $treaty }
