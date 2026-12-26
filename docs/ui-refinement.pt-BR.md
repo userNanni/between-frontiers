@@ -248,9 +248,8 @@ rolagem fica onde estava.
 
 ### Pactos deixados por outros países (FN16, prints 436 e 437)
 
-- **A saída que toca o país aparece duas vezes** na tela de acordos: em Quebras (cláusula por
-  cláusula) e em Pactos deixados (uma linha por pacto). Sugestão: em Quebras, agrupar as
-  cláusulas de uma mesma denúncia numa linha só e tirar dali o que já está em Pactos deixados.
+- **A saída que toca o país aparecia duas vezes** na tela de acordos. Feito: a saída
+  fica só em Encerrados, e Quebras diz numa linha que não há outra.
 - **A denúncia com aviso não aparece.** O sim só encurta o prazo do pacto, sem registro de quem
   denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. Para
   mostrar, precisa de registro no sim (quem e quando), junto com o "histórico de guerras no save".
@@ -447,11 +446,15 @@ rolagem fica onde estava.
     passo por janeiro, em vez da escala pelos meses.
   - Com `peace_refill_by_class`, uma linha diz quanto da entrada sobra depois de repor a turma
     que sai. A nota de dissolver diz que o exército volta aos poucos, não num janeiro.
+  - Na tela de leis, cada lei do serviço militar diz a meta do exército de terra em paz, e a
+    escolhida diz também o tamanho de hoje, o do próximo janeiro e o de cinco janeiros. A conta
+    (`by_class_ahead`) repete a regra a cada janeiro, com os homens em idade militar e os meses
+    de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
+    anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
 - **Falta:**
   - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
     tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
   - um gráfico do tamanho de paz por ano, com o alvo da lei;
-  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova;
   - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
     exército de terra na metrópole. A diferença não tem nome na tela.
 
