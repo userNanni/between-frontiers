@@ -850,7 +850,7 @@ fn corner_panel(
         .copied()
         .zip(row1.into_iter().chain(row2).chain(row3))
         .collect();
-    let mut extra_all = extra_items(i18n, extra, c.has_colonies());
+    let mut extra_all = extra_items(i18n, extra, world.countries[p].has_colonies());
     // The money blocks kept year by year get their chart too.
     let table = world.figures();
     for (key, item) in &mut extra_all {
