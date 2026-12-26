@@ -44,6 +44,10 @@ const BESIDE: i32 = 3;
 const PORT: f32 = 120.0;
 /// Beside a line, in texels: more than the rounding of a coordinate, less than anyone sees.
 const HAIR: f32 = 0.02;
+/// A river's way has come to the ocean this near to one of its nodes, in texels.
+const MOUTH: f32 = 12.0;
+/// Rounding a corner may come this near to land, in thirds of a texel.
+const OFF_CAPE: i32 = 15;
 /// Km to a unit of the search.
 const UNITS: f64 = 100.0;
 
@@ -397,6 +401,30 @@ impl Water {
         at.min(least(hair)).min(least(-hair))
     }
 
+    /// Whether the straight way `new` is over water and nowhere nearer the shore than the corner
+    /// `old` it takes the place of, but for what is `want` thirds of a texel off it. Each point is
+    /// held against the old one beside it: an islet at the far end says nothing of the cape here.
+    fn keeps_off(&self, new: [Pos2; 2], old: [Pos2; 3], want: i32) -> bool {
+        if self.clear(new[0], new[1]) == 0 {
+            return false;
+        }
+        let beside = |p: Pos2| {
+            let on = |a: Pos2, b: Pos2| {
+                let (way, off) = (b - a, p - a);
+                a + way * (off.dot(way) / way.length_sq().max(1e-6)).clamp(0.0, 1.0)
+            };
+            let (q, r) = (on(old[0], old[1]), on(old[1], old[2]));
+            if p.distance(q) < p.distance(r) { q } else { r }
+        };
+        along(new[0], new[1], |x, y| {
+            let off = i32::from(self.off(x, y));
+            off >= want || {
+                let was = beside(Pos2::new(x as f32 + 0.5, y as f32 + 0.5));
+                off >= i32::from(self.off(was.x.floor() as i32, was.y.floor() as i32)).min(want)
+            }
+        })
+    }
+
     fn km(&self, a: Pos2, b: Pos2) -> f64 {
         let row = |p: Pos2| self.lat[(p.y as i32).clamp(0, self.h - 1) as usize];
         let ((la, ca), (lb, cb)) = (row(a), row(b));
@@ -479,7 +507,8 @@ impl Water {
                 None => p,
             });
         }
-        let line = self.taut(self.off_shore(self.taut(out, 1)), OFF_SHORE);
+        let line = self.off_shore(self.with_capes(self.taut(out, 1)));
+        let line = self.taut(self.off_shore(self.with_capes(line)), OFF_SHORE);
         self.rounded(line)
     }
 
@@ -494,8 +523,8 @@ impl Water {
             let mut moved = false;
             let mut out = vec![p[0]];
             for i in 1..p.len() - 1 {
-                let had = self.clear(p[i - 1], p[i]).min(self.clear(p[i], p[i + 1]));
-                if self.clear(out[out.len() - 1], p[i + 1]) >= had.min(want).max(1) {
+                let last = out[out.len() - 1];
+                if self.keeps_off([last, p[i + 1]], [last, p[i], p[i + 1]], want) {
                     moved = true;
                 } else {
                     out.push(p[i]);
@@ -506,10 +535,9 @@ impl Water {
             if turn < 39 {
                 let mut cut = vec![p[0]];
                 for c in p.windows(3) {
-                    let had = self.clear(c[0], c[1]).min(self.clear(c[1], c[2]));
                     let short = [0.5, 0.25, 0.1].into_iter().find_map(|part| {
                         let (u, v) = (c[1].lerp(c[0], part), c[1].lerp(c[2], part));
-                        (u.distance(v) > 1.5 && self.clear(u, v) >= had.min(want).max(1))
+                        (u.distance(v) > 1.5 && self.keeps_off([u, v], [u, c[1], v], want))
                             .then_some([u, v])
                     });
                     match short {
@@ -530,6 +558,24 @@ impl Water {
         p
     }
 
+    /// Puts a point where a stretch passes nearest the shore, away from its ends, so that it can be
+    /// moved off as the corners are.
+    fn with_capes(&self, p: Vec<Pos2>) -> Vec<Pos2> {
+        let mut out: Vec<Pos2> = p.first().copied().into_iter().collect();
+        for s in p.windows(2) {
+            let far = |q: &Pos2| q.distance(s[0]).min(q.distance(s[1])) > OFF_SHORE as f32 * 0.5;
+            let off = |q: &Pos2| self.off(q.x.floor() as i32, q.y.floor() as i32);
+            let cape = resampled(s, 1.0)
+                .into_iter()
+                .filter(far)
+                .min_by_key(off)
+                .filter(|q| i32::from(off(q)) < OFF_SHORE * 3);
+            out.extend(cape);
+            out.push(s[1]);
+        }
+        out
+    }
+
     /// Moves each point off the shore, by the shortest way that finds room and keeps the stretches
     /// on both sides over water.
     fn off_shore(&self, mut p: Vec<Pos2>) -> Vec<Pos2> {
@@ -546,9 +592,10 @@ impl Water {
                 places.push((off - 0.3 * far, at));
             });
             places.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let had = i32::from(self.off(x, y)) as f32 / 3.0;
             let found = places
                 .iter()
-                .take(6)
+                .take_while(|(worth, _)| *worth > had)
                 .find(|(_, at)| self.clear(p[i - 1], *at) > 0 && self.clear(*at, p[i + 1]) > 0);
             if let Some((_, at)) = found {
                 p[i] = *at;
@@ -557,7 +604,32 @@ impl Water {
         p
     }
 
-    /// Cuts each corner four times over, as much as the water beside it lets.
+    /// Where a node stands (tests).
+    #[cfg(test)]
+    pub fn node(&self, n: u32) -> Pos2 {
+        self.nodes[n as usize]
+    }
+
+    /// Where the line of a port ends that stands up a river: where its way down first comes to the
+    /// ocean, or where it comes nearest. In a straight line from London the nearest water is the
+    /// Channel's, not the Thames'.
+    pub fn mouth(&self, down: &[Pos2]) -> Option<u32> {
+        let mut best: Option<(f32, u32)> = None;
+        for p in down {
+            let Some(n) = self.port(*p) else { continue };
+            let gap = self.way(*p, self.nodes[n as usize]).length();
+            if best.is_none_or(|b| gap < b.0) {
+                best = Some((gap, n));
+            }
+            if gap <= MOUTH {
+                break;
+            }
+        }
+        best.map(|b| b.1)
+    }
+
+    /// Cuts each corner four times over, as much as the water beside it lets, and never nearer to
+    /// a cape than the line already was, but for what is well off it.
     pub fn rounded(&self, mut p: Vec<Pos2>) -> Vec<Pos2> {
         for _ in 0..4 {
             if p.len() < 3 {
@@ -574,7 +646,7 @@ impl Water {
                         break;
                     }
                     let (u, v) = (m.lerp(a, r / la), m.lerp(b, r / lb));
-                    if self.clear(u, v) > 0
+                    if self.keeps_off([u, v], [u, m, v], OFF_CAPE)
                         && self.clear(out[out.len() - 1], u) > 0
                         && self.clear(v, b) > 0
                     {
@@ -692,7 +764,7 @@ fn measure(shore: &mut [u8], w: i32, h: i32) {
 pub(super) mod tests {
     use super::*;
 
-    fn assets() -> std::path::PathBuf {
+    pub fn assets() -> std::path::PathBuf {
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets")
     }
 
@@ -789,6 +861,23 @@ pub(super) mod tests {
                 .all(|p| p.y < cape)
         );
         assert!((20_500.0..22_300.0).contains(&km), "{km}");
+    }
+
+    #[test]
+    fn a_line_keeps_off_the_cape_it_rounds() {
+        let meta = meta();
+        let all = water(&meta, "");
+        let (_, line) = way(&all, &meta, NEW_YORK, SAN_FRANCISCO);
+        // Between Cuba and Haiti there is room for both sides.
+        let [north, south] =
+            [21.0, 19.5].map(|lat| Pos2::from(project(&meta, -74.0, lat).unwrap()).y);
+        let off = resampled(&line, 1.0)
+            .into_iter()
+            .filter(|p| (north..south).contains(&p.y) && p.x < meta.width as f32 * 0.5)
+            .map(|p| all.off(p.x.floor() as i32, p.y.floor() as i32))
+            .min();
+        println!("off Cuba: {off:?} thirds of a texel");
+        assert!(off.is_some_and(|o| o >= 4 * 3), "{off:?}");
     }
 
     #[test]

@@ -486,6 +486,9 @@ Antes de fechar o primeiro ano, vale o ritmo do ano até ali. O registro diz, a 
 e que parte do comércio elas mostram.
 
 **De onde sai.** Da cidade portuária mais populosa do país; sem nenhuma, da costa mais perto da capital.
+Porto rio acima (`river` em `data/map/cities.ron`: Londres, Hamburgo, Xangai) segue o curso de
+`rivers.arcs` até onde ele chega ao mar. Em linha reta, a água mais perto de Londres é a do Canal, em
+Brighton.
 
 **Caminho.** O mais curto em km no globo, com a busca sobre blocos de 8 × 8 texels e cada passo conferido
 contra a terra. Gelo permanente fecha, e canal só abre na data dele. Depois a linha é esticada, afastada
@@ -501,6 +504,10 @@ Apontar para uma linha acende as zonas que, fechadas sozinhas, cortam o maior pa
 nenhuma. Esse teste usa as zonas da simulação, não o traçado.
 
 A busca roda numa linha de execução própria, nunca no quadro.
+
+**Testes.** `cargo test -p bf-client --release --lib map::` confere os caminhos, as fozes e o trecho comum. As
+imagens saem de `cargo test -p bf-client --release --test shots_sea_routes -- --ignored`, em
+`target/screenshots/sea-routes/`; `route_cost`, no mesmo arquivo, mede o quadro com as linhas e sem elas.
 
 ### Testes
 

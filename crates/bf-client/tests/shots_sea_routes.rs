@@ -97,6 +97,24 @@ fn away(h: &mut App<'_>) {
     h.run_steps(4);
 }
 
+/// Puts the pointer on a line: down the view, off its middle, until it meets one.
+fn point(h: &mut App<'_>, size: egui::Vec2) {
+    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+    let shared = &h.state().shared;
+    let camera = shared.map_view.as_ref().expect("the map").camera;
+    let camera = camera.expect("a camera");
+    let sea = shared.sea.as_ref().and_then(|s| s.as_ref().ok());
+    let width = sea.expect("the seas").width as f32;
+    let on = (230..640)
+        .map(|y| egui::pos2(size.x * 0.6, y as f32))
+        .find(|p| {
+            let at = camera.to_texel(rect, *p);
+            !routes(h).under(at, &camera, rect, width).is_empty()
+        });
+    h.hover_at(on.expect("a line in view"));
+    h.run_steps(8);
+}
+
 /// The pairs with a line, the share of each step, and the quartiles of the stretches by length.
 fn figures(h: &App<'_>) {
     let world = h.state().shared.world.as_ref().expect("the world");
@@ -174,28 +192,12 @@ fn a_closed_pair_loses_its_line() {
         let pair = first.get_or_insert_with(|| tags[0].clone()).clone();
         assert_eq!(tags.contains(&pair), n == 0, "{pair:?} in {tags:?}");
         if n == 0 {
-            // The pointer goes down the middle of the view until it meets a line.
-            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+            // Poland trades by the Baltic alone: the zones that cut its trade are lit.
+            look(&mut h, (16.4, 54.6), 3.0);
+            point(&mut h, size);
+            shot(&mut h, THEME, "baltic-cut-1926-02-1280");
             look(&mut h, (-35.0, 42.0), 1.2);
-            let width = h
-                .state()
-                .shared
-                .sea
-                .as_ref()
-                .unwrap()
-                .as_ref()
-                .unwrap()
-                .width as f32;
-            let camera = h.state().shared.map_view.as_ref().unwrap().camera.unwrap();
-            let on = (230..640)
-                .map(|y| egui::pos2(size.x * 0.6, y as f32))
-                .find(|p| {
-                    !routes(&h)
-                        .under(camera.to_texel(rect, *p), &camera, rect, width)
-                        .is_empty()
-                });
-            h.hover_at(on.expect("a line over the Atlantic"));
-            h.run_steps(8);
+            point(&mut h, size);
             let [tag, target] = pair;
             s.submit(GameCommand::Embargo {
                 tag,

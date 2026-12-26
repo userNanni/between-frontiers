@@ -54,7 +54,7 @@ const NEAR: f32 = 7.0;
 #[derive(Clone, Debug, PartialEq)]
 struct Wanted {
     pair: SeaPair,
-    ports: [Vec<Pos2>; 2],
+    ports: [Vec<Vec<Pos2>>; 2],
 }
 
 /// The pairs that have a line, the largest first; `before` are those that have one already.
@@ -92,17 +92,17 @@ fn choose(pairs: &[SeaPair], all: f64, before: &BTreeSet<[usize; 2]>) -> Vec<Sea
 
 /// Where the lines of a country may end: its port cities at home, the most people first; without
 /// one, the home coast nearest the capital, which is the port of the simulation's account.
-fn ports(world: &World, cities: &Cities, graph: &SeaGraph, country: usize) -> Vec<Pos2> {
+fn ports(world: &World, cities: &Cities, graph: &SeaGraph, country: usize) -> Vec<Vec<Pos2>> {
     let Some(c) = world.countries.get(country) else {
         return Vec::new();
     };
-    let mut towns: Vec<(f64, Pos2)> = c
+    let mut towns: Vec<(f64, &[Pos2])> = c
         .states
         .iter()
         .filter_map(|&s| cities.port(s, world))
         .collect();
-    towns.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.x.total_cmp(&b.1.x)));
-    let mut out: Vec<Pos2> = towns.into_iter().map(|(_, at)| at).collect();
+    towns.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1[0].x.total_cmp(&b.1[0].x)));
+    let mut out: Vec<Vec<Pos2>> = towns.into_iter().map(|(_, way)| way.to_vec()).collect();
     let (lon, lat) = c.def.capital_lon_lat;
     if out.is_empty()
         && let Some(capital) = crate::world::project(&world.map.meta, lon, lat).map(Pos2::from)
@@ -113,7 +113,8 @@ fn ports(world: &World, cities: &Cities, graph: &SeaGraph, country: usize) -> Ve
                 .filter_map(|&s| world.states.get(s))
                 .filter(|s| graph.is_coastal(s.def.id))
                 .map(|s| Pos2::from(s.def.center))
-                .min_by(|a, b| a.distance(capital).total_cmp(&b.distance(capital))),
+                .min_by(|a, b| a.distance(capital).total_cmp(&b.distance(capital)))
+                .map(|at| vec![at]),
         );
     }
     out
@@ -590,7 +591,7 @@ impl Known {
             .iter()
             .map(|w| {
                 let [a, b] = &w.ports;
-                let node = |ports: &Vec<Pos2>| ports.iter().find_map(|p| water.port(*p));
+                let node = |ports: &Vec<Vec<Pos2>>| ports.iter().find_map(|p| water.mouth(p));
                 let (a, b) = (node(a)?, node(b)?);
                 (a != b).then_some([a.min(b), a.max(b)])
             })
@@ -1073,7 +1074,7 @@ fn finish(mesh: &mut Mesh, strip: &mut Vec<(Pos2, f32)>, thick: usize, colour: C
 
 #[cfg(test)]
 mod tests {
-    use super::super::water::tests::{meta, water};
+    use super::super::water::tests::{assets, meta, water};
     use super::*;
 
     fn pair(a: usize, b: usize, value: f64) -> SeaPair {
@@ -1191,6 +1192,50 @@ mod tests {
     }
 
     #[test]
+    fn a_port_up_a_river_sends_its_ships_down_it() {
+        let meta = meta();
+        let water = water(&meta, "");
+        let bytes = std::fs::read(assets().join("map/rivers.arcs")).unwrap();
+        let rivers = super::super::cities::Rivers::new(&bf_map::Arcs::from_bytes(&bytes).unwrap());
+        let mut wrong = Vec::new();
+        // Where each river comes to the sea, within three quarters of a degree.
+        for (town, at, sea) in [
+            ("London", (-0.1187, 51.5019), (0.9, 51.5)),
+            ("Antwerp", (4.4131, 51.2223), (3.6, 51.4)),
+            ("Rotterdam", (4.4780, 51.9219), (4.0, 52.0)),
+            ("Bremen", (8.8, 53.08), (8.3, 53.7)),
+            ("Hamburg", (9.9981, 53.552), (8.8, 53.95)),
+            ("Rouen", (1.08, 49.4304), (0.1, 49.45)),
+            ("Bordeaux", (-0.597, 44.852), (-1.1, 45.6)),
+            ("Shanghai", (121.4346, 31.2184), (121.9, 31.4)),
+            ("Bangkok", (100.5147, 13.7519), (100.6, 13.4)),
+        ] {
+            let p = crate::world::project(&meta, at.0, at.1).unwrap();
+            let down = rivers.along([p.0, p.1]);
+            let place = |n: u32| {
+                let p = water.node(n);
+                crate::world::unproject(&meta, p.x, p.y)
+            };
+            let (lon, lat) = place(water.mouth(&down).unwrap());
+            println!(
+                "{town}: {lon:.2} {lat:.2}, straight {:.2?}, {} points",
+                place(water.port(down[0]).unwrap()),
+                down.len()
+            );
+            let off = (lon - sea.0).hypot(lat - sea.1);
+            if off >= 0.75 {
+                wrong.push(format!("{town}: {off:.2} degrees off"));
+                for p in &down {
+                    let q = water.node(water.port(*p).unwrap());
+                    let (lon, lat) = crate::world::unproject(&meta, p.x, p.y);
+                    println!("  {lon:.2} {lat:.2}: {:.1} texels", p.distance(q));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    #[test]
     fn a_stretch_in_common_is_one_line_of_the_sum() {
         let meta = meta();
         let water = water(&meta, "");
@@ -1273,7 +1318,8 @@ mod tests {
             let own: f32 = own.windows(2).map(|s| s[0].distance(s[1])).sum();
             let [a, b] = line.pair.countries.map(|c| tags[c]);
             assert!(
-                (along / own - 1.0).abs() < 0.03,
+                // A short pair may join another's line some texels away.
+                (along - own).abs() < own * 0.03 + TOGETHER,
                 "{a} {b}: {along} against {own}, {:?}",
                 line.parts
             );
