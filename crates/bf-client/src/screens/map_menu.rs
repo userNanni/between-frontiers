@@ -352,12 +352,14 @@ fn front_line(snap: &Snapshot, id: u16) -> Option<Line> {
     })
 }
 
-/// The first front that may aim at the enemy state.
+/// The front that may aim at the enemy state: the first one against who holds it, else the first
+/// one it touches.
 fn front_aiming(snap: &Snapshot, id: u16) -> Option<u32> {
     let v = snap.fronts.as_deref()?;
     v.fronts
         .iter()
-        .find(|f| f.targets.contains(&id))
+        .filter(|f| f.targets.contains(&id))
+        .min_by_key(|f| f.others.iter().any(|(s, _)| *s == id))
         .map(|f| f.id)
 }
 

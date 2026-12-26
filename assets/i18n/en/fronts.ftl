@@ -39,6 +39,7 @@ fronts-orders-apart-hold = General order: hold. { $n } of { $m } { $count ->
 fronts-exception = exception
 fronts-objective = Objective: { $state }
 fronts-objective-none = none
+fronts-objective-other = { $state } ({ $country })
 fronts-objective-chosen = Objective chosen on the map: { $state }
 fronts-objective-set = Set the objective
 fronts-draw-map = Draw on the map
