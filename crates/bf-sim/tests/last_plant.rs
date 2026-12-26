@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use bf_sim::data::GameData;
 use bf_sim::econ::construction::{Waiting, deliver};
-use bf_sim::econ::last_plant::{builds, raise_first_builders, without_builder};
+use bf_sim::econ::last_plant::{builds, mend, raise_first_builders, without_builder};
 use bf_sim::econ::state::Project;
 use bf_sim::econ::yearly::Yearly;
 use bf_sim::game::{GameWorld, Session};
@@ -125,6 +125,73 @@ fn a_last_level_that_earns_is_kept_while_the_fund_pays() {
     let (life, ordered) = januaries(true, 200_000, 100_000);
     assert!(ordered);
     assert!(life.is_none_or(|n| n > 67), "{life:?}");
+}
+
+/// A year of `upkeep_replaces_wear` over a market's only private plant, 100 levels, with `pool` in
+/// the fund each month: the wear left to it, and what the fund paid.
+fn mended(pool: i64, profit: i64) -> (Fixed, Fixed) {
+    let (d, mut w) = world();
+    let kind = d.catalogue.building("power_plant").unwrap() as u16;
+    let (mi, ri) = place(&w);
+    for r in &mut w.econ.regions {
+        if usize::from(r.market) == mi {
+            r.plants.iter_mut().for_each(|p| p.levels = 0);
+        }
+    }
+    let p = w.econ.regions[ri].plant_mut(kind);
+    (p.levels, p.wear, p.profit) = (100, Fixed::ZERO, Fixed::from_int(profit));
+    w.econ.markets[mi].buy_ratio.fill(Fixed::ONE);
+    let mut cost = Fixed::ZERO;
+    for month in 1..=12 {
+        w.econ.markets[mi].pool = Fixed::from_int(pool);
+        w.econ.markets[mi].construction.fill(Fixed::ZERO);
+        let done = mend(&d.catalogue, &w, 150, month, false);
+        cost += done.cost(mi);
+        done.apply(&mut w.econ);
+        let ordered = (w.econ.markets[mi].construction.iter()).any(|q| q.is_positive());
+        assert_eq!(ordered, done.cost(mi).is_positive());
+    }
+    (w.econ.regions[ri].plant_mut(kind).wear, cost)
+}
+
+#[test]
+fn the_fund_makes_good_a_years_wear_by_month_and_what_it_cannot_pay_stays() {
+    const RICH: i64 = 1_000_000_000_000;
+    let year = Fixed::from_ratio(3, 2);
+    let (left, all) = mended(RICH, 100_000);
+    assert!(left < Fixed::from_ratio(1, 100), "{left:?}");
+    assert!(all.is_positive());
+    // No cash, or no profit: the whole 1.5 levels wear out, and nothing is paid.
+    assert_eq!(mended(0, 100_000), (year, Fixed::ZERO));
+    assert_eq!(mended(RICH, -1), (year, Fixed::ZERO));
+    // Cash for a part of it: never more than the fund holds.
+    let month = all.to_int_floor() / 24;
+    let (left, cost) = mended(month, 100_000);
+    assert!(left.is_positive() && left < year, "{left:?}");
+    assert!(cost <= Fixed::from_int(month * 12));
+}
+
+#[test]
+fn the_switches_reach_the_catalogue_and_the_tree() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let load = |rules| GameData::load_with(&root, rules).unwrap_or_else(|e| panic!("{e}"));
+    let (off, on) = (
+        load(""),
+        load("households_spend_spare,upkeep_replaces_wear,mechanized_works_by_technology"),
+    );
+    assert_eq!(off.catalogue.replaced_wear, None);
+    assert_eq!(on.catalogue.replaced_wear, Some(150));
+    assert!(on.catalogue.spare_ceiling > off.catalogue.spare_ceiling);
+    let kind = off.catalogue.building("construction_sector").unwrap();
+    let builders = |d: &GameData| {
+        let w = d.new_world();
+        let tree = d.tree.as_ref().expect("a technology tree");
+        (0..w.countries.len())
+            .filter(|&c| w.research.can_build(tree, c, kind, 1))
+            .count()
+    };
+    assert_eq!(builders(&off), off.new_world().countries.len());
+    assert_eq!(builders(&on), 0);
 }
 
 /// A country without a builder raises one in half a year: the wages leave the fund and reach the

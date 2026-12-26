@@ -3110,6 +3110,19 @@ pub struct Switches {
     /// never received it, no longer pays it, nor gains by their loss. Off: the fund loses each
     /// week what those firms earn, and gains what they lose.
     pub state_firm_profit_once: bool,
+    /// MT1 a (`economy::UpkeepRules::spare_ceiling_loose`, docs/economy.pt-BR.md, "A manutenção
+    /// como reposição"): households spend what is left of their income after saving, whatever
+    /// multiple of their needs it reaches. Off: what is above `spare_ceiling` times the upper
+    /// needs goes to the investment fund.
+    pub households_spend_spare: bool,
+    /// MT1 b (`econ::last_plant::mend`, same section): the fund pays by month for what the
+    /// private plants wear out, before any new work, and buys no general upkeep. Off: it spends
+    /// 3 % of itself a week on upkeep that mends no plant, and the plants wear out in January.
+    pub upkeep_replaces_wear: bool,
+    /// CZ1 (`research::UnderSwitch`, same document, "A obra mecanizada e a técnica"): mechanized
+    /// construction waits for the technology that lists it. Off: any builder may take it up from
+    /// 1925 on.
+    pub mechanized_works_by_technology: bool,
     /// Each lever of the player's country is the player's, its folder's or the law's
     /// (`delegation`, `docs/delegation.pt-BR.md`). So far money and trade: an autonomous central
     /// bank sets its own rate, and the government's stays aside until the bank answers to the
@@ -3669,6 +3682,9 @@ impl Switches {
         "farm_productivity_seed",
         "basics_by_own_goods",
         "state_firm_profit_once",
+        "households_spend_spare",
+        "upkeep_replaces_wear",
+        "mechanized_works_by_technology",
         "fear_keeps_money",
         "fertility_before_fall",
         "fertility_custom",
@@ -3918,6 +3934,9 @@ impl Switches {
             "fallout_deaths" => self.fallout_deaths = true,
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "state_firm_profit_once" => self.state_firm_profit_once = true,
+            "households_spend_spare" => self.households_spend_spare = true,
+            "upkeep_replaces_wear" => self.upkeep_replaces_wear = true,
+            "mechanized_works_by_technology" => self.mechanized_works_by_technology = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_before_fall" => self.fertility_before_fall = true,
             "fertility_custom" => self.fertility_custom = true,
@@ -4438,6 +4457,7 @@ pub fn schedule_with_diag(
         s.add(crate::econ::monthly::Investment {
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             put_back: switches.farm_levels_put_back,
+            hand_farms: switches.hand_farms_last,
             by_level: switches.switch_by_level,
             tractor: switches.tractor_pace_by_gain,
             cat: Arc::clone(&cat),

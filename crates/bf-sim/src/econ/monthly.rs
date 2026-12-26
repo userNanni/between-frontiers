@@ -740,6 +740,9 @@ pub struct Investment {
     /// `Switches::farm_levels_put_back` (GT5): a farm short of levels on its open land puts up
     /// several a month ([`put_back`]).
     pub put_back: bool,
+    /// GT5 (`Switches::hand_farms_last`): the farms the fund has no wear to make good for
+    /// (`last_plant::mend`).
+    pub hand_farms: bool,
 }
 
 /// GT5: the levels a farm puts up in a month when its open land is `short` of so many: a twelfth
@@ -886,6 +889,8 @@ pub struct InvestmentChanges {
     ordered: Vec<(u32, u16)>,
     /// The occupier's works on the land it holds (OC1): (occupier, work).
     abroad: Vec<(u16, super::state::Project)>,
+    /// The month's upkeep of the plants (`Switches::upkeep_replaces_wear`).
+    mended: super::last_plant::Mended,
 }
 
 /// Value added per level per week at base prices of a method (used for capital cost).
@@ -1745,9 +1750,16 @@ impl System<GameWorld> for Investment {
         };
         // The fund's free money before the works at home (`Switches::capital_by_gap`).
         let mut free = Vec::with_capacity(econ.markets.len());
+        // What the plants wear out comes before any new work.
+        let mended = (cat.replaced_wear)
+            .map(|rate| {
+                let month = i64::from(ctx.date.month);
+                super::last_plant::mend(cat, world, rate, month, self.hand_farms)
+            })
+            .unwrap_or_default();
         for (mi, mut list) in by_market.into_iter().enumerate() {
             let m = &econ.markets[mi];
-            let mut budget = m.pool - committed(cat, m, self.loop_fix);
+            let mut budget = m.pool - committed(cat, m, self.loop_fix) - mended.cost(mi);
             if self.fear_keeps {
                 budget = super::confidence::open_to_works(m.confidence.as_ref(), budget);
             }
@@ -1914,12 +1926,14 @@ impl System<GameWorld> for Investment {
             public,
             ordered,
             abroad,
+            mended,
         }
     }
     fn apply(&self, ctx: &TickCtx, changes: InvestmentChanges, world: &mut GameWorld) {
         world.tractors.spend(&changes.crossed);
         let by_hand = super::tractor::Methods::new(&self.cat, self.tractor);
         let econ = &mut world.econ;
+        changes.mended.apply(econ);
         let foreign = &mut world.foreign;
         // C3: levels closed by market, for the private default.
         let mut closed = vec![

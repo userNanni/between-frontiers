@@ -89,6 +89,7 @@ fn capital_abroad_moves_money_between_funds_and_keeps_the_stakes_consistent() {
     let inv = Investment {
         family_hours: false,
         put_back: false,
+        hand_farms: false,
         by_level: false,
         tractor: false,
         cat: rules.catalogue.clone(),

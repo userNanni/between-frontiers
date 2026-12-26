@@ -18,7 +18,7 @@ use super::construction::MIN_WEEKS;
 use super::monthly::level_capital;
 use super::setup::START_SAVINGS_WEEKS;
 use super::state::{Economy, Project, Region};
-use super::week::{CONSTRUCTION_WEEKS, UPKEEP_SHARE};
+use super::week::{CONSTRUCTION_WEEKS, UPKEEP_SHARE, upkeep_share};
 
 /// Half a month: the planner looks once a month, and money comes in every week.
 const HALF_MONTH: f64 = 52.0 / 24.0;
@@ -106,13 +106,14 @@ struct Rest {
     works: f64,
 }
 
-/// The fund that receives `inflow` a week and pays `service` of its debts first.
-fn rest(mix: &Mix, inflow: f64, service: f64) -> Rest {
+/// The fund that receives `inflow` a week, pays `service` of its debts first and spends the share
+/// `kept` of itself on upkeep.
+fn rest(mix: &Mix, inflow: f64, service: f64, kept: f64) -> Rest {
     let free = (inflow - service).max(0.0);
     let under_way = mix.work * MIN_WEEKS as f64 / 2.0
         + (1.0 - mix.work) * CONSTRUCTION_WEEKS as f64
         + HALF_MONTH;
-    let works = free / (1.0 + UPKEEP_SHARE.to_f64_lossy() * under_way);
+    let works = free / (1.0 + kept * under_way);
     Rest {
         pool: works * under_way,
         works,
@@ -123,7 +124,7 @@ fn rest(mix: &Mix, inflow: f64, service: f64) -> Rest {
 /// upkeep.
 fn orders(cat: &Catalogue, base: &[f64], mix: &Mix, r: Rest) -> Vec<(GoodIx, f64)> {
     let work = cat.construction.map(|g| (g, r.works * mix.work));
-    upkeep(cat, r.pool * UPKEEP_SHARE.to_f64_lossy())
+    upkeep(cat, r.pool * upkeep_share(cat).to_f64_lossy())
         .chain(mix.goods.iter().map(|&(g, s)| (g, r.works * s)))
         .chain(work)
         .map(|(g, v)| (g, v / base[usize::from(g)]))
@@ -175,6 +176,7 @@ impl Opening {
             &mix,
             self.received(inflow, gdp),
             self.service_of(market, gdp),
+            upkeep_share(cat).to_f64_lossy(),
         );
         for (g, v) in upkeep(cat, inflow) {
             demand[usize::from(g)] -= v / base[usize::from(g)];
@@ -208,6 +210,7 @@ impl Opening {
                 &mix,
                 self.received(inflow, gdp),
                 self.service_of(market, gdp),
+                upkeep_share(cat).to_f64_lossy(),
             );
             fund[market] += r.pool;
             work[market] += r.works * mix.work;
@@ -309,7 +312,7 @@ mod tests {
             work: 0.6,
             goods: vec![(0, 0.4)],
         };
-        let r = rest(&mix, 100.0, 20.0);
+        let r = rest(&mix, 100.0, 20.0, UPKEEP_SHARE.to_f64_lossy());
         let out = r.works + r.pool * UPKEEP_SHARE.to_f64_lossy() + 20.0;
         assert!((out - 100.0).abs() < 1e-9, "{out}");
         assert!(r.works > 0.0 && r.pool > r.works);
@@ -318,6 +321,6 @@ mod tests {
     #[test]
     fn a_debt_above_the_inflow_leaves_an_empty_fund() {
         let mix = Mix::default();
-        assert_eq!(rest(&mix, 10.0, 20.0), Rest::default());
+        assert_eq!(rest(&mix, 10.0, 20.0, 0.03), Rest::default());
     }
 }

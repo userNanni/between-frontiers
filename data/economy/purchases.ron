@@ -25,6 +25,20 @@
         ("rolling_stock", 50),
         ("tools", 50),
     ],
+    // How households' spare money goes and how the plants are kept (MT1, docs/economy.pt-BR.md,
+    // "A manutenção como reposição").
+    upkeep_rules: (
+        // Most a household spends on its comfort and luxury needs, in multiples of their weighted
+        // cost. The richest of 1925 (owners at some $60,000 a head) spent most of their income on
+        // servants, travel and luxury; what is beyond this goes to the fund.
+        spare_ceiling: 120,
+        // The same with `households_spend_spare`: a bound nobody reaches in 1925-33.
+        spare_ceiling_loose: 100000,
+        // The plants' wear the fund makes good, in ten-thousandths of their value a year, with
+        // `upkeep_replaces_wear`: the same 1.5 % that wears out without it
+        // (`yearly::DEPRECIATION`).
+        replaced_wear: 150,
+    ),
     // Parts of a construction basket that are the building itself, made by the building trade
     // and delivered as construction points; the rest (machines, tools) is bought directly.
     building_work: ["services", "cement", "timber", "steel"],

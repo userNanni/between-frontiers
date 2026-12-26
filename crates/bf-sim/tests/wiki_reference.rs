@@ -33,6 +33,14 @@ const SWITCHES: &[(&str, &str)] = &[
         "Independência: com o valor colonial e a guerra ligados, a metrópole pesa contra o custo o valor completo da colônia (tributo, mercado cativo, capital e colonos), e não só o tributo.",
     ),
     (
+        "households_spend_spare",
+        "As famílias gastam tudo o que não poupam, por mais que passe das necessidades delas. Desligada, o que passa de 120 vezes o custo do conforto e do luxo vai para o fundo de investimento do país.",
+    ),
+    (
+        "mechanized_works_by_technology",
+        "A obra mecanizada espera uma técnica do pós-guerra, a mineração a céu aberto. Desligada, qualquer construtora pode adotá-la desde 1925.",
+    ),
+    (
         "power_rivalry",
         "Duas grandes potências de regimes opostos e tamanho próximo viram rivais ao longo de 10 anos depois que acaba uma guerra entre grandes potências ou que uma delas cai, e a hostilidade entre as duas sobe. A rivalidade se desfaz no mesmo ritmo quando um dos lados muda de regime, fica para trás ou assina um acordo com o outro.",
     ),
@@ -915,6 +923,10 @@ const SWITCHES: &[(&str, &str)] = &[
     (
         "union_services",
         "Em uma união aduaneira, serviços e finanças também se negociam entre os países.",
+    ),
+    (
+        "upkeep_replaces_wear",
+        "Todo mês, antes de obra nova, o fundo do país paga o desgaste das fábricas e fazendas privadas que dão lucro, até onde vai o caixa, e o que não paga se gasta. Desligada, o fundo gasta 3 % do saldo por semana numa manutenção que não conserta nada, e tudo se gasta em janeiro.",
     ),
     (
         "wage_by_scarcity",
