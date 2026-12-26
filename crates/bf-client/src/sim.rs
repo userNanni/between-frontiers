@@ -315,8 +315,18 @@ fn population_of(
         _ => {
             let table = rules.as_ref().and_then(|r| r.communities.as_deref());
             let cat = rules.as_ref().map(|r| &*r.catalogue);
-            crate::population::read(session.world(), session.player(), date, table, cat)
-                .map(Arc::new)
+            let to_vacancy = rules
+                .as_ref()
+                .is_some_and(|r| r.switches.migration_to_vacancy);
+            crate::population::read(
+                session.world(),
+                session.player(),
+                date,
+                table,
+                cat,
+                to_vacancy,
+            )
+            .map(Arc::new)
         }
     }
 }

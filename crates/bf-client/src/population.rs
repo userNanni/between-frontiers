@@ -221,6 +221,38 @@ pub struct Part {
     pub people: i64,
     pub rates: Rates,
     pub terms: Vec<Term>,
+    /// `migration_to_vacancy`; `None` with the switch off or without a manual place.
+    pub vacancy: Option<Vacancy>,
+}
+
+/// The manual places of a territory and what the empty ones do to the pull on migrants from
+/// abroad (`econ::scarcity`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Vacancy {
+    pub places: i64,
+    pub empty: i64,
+    /// Times the pull, 1 with none empty.
+    pub pull: f64,
+}
+
+impl Vacancy {
+    /// Summed as the monthly migration does, over the regions of the territory.
+    fn of<'a>(
+        cat: &bf_sim::econ::Catalogue,
+        regions: impl Iterator<Item = &'a bf_sim::econ::Region>,
+    ) -> Option<Self> {
+        use bf_sim::econ::scarcity;
+        let (places, filled) = regions
+            .map(|r| scarcity::manual_places(cat, r))
+            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+        let empty = (places - filled).max(0);
+        (places > 0).then(|| Self {
+            places,
+            empty,
+            pull: scarcity::vacancy_pull(laplace_schelling::Fixed::from_ratio(empty, places))
+                .to_f64_lossy(),
+        })
+    }
 }
 
 /// A road of the diaspora, by country.
@@ -282,17 +314,19 @@ fn month_of(m: i32) -> (i32, u8) {
 }
 
 /// Reads the player's country; `None` without a player or before the first demography month.
-/// `table` names the communities; without it the composition is empty.
+/// `table` names the communities; without it the composition is empty. `to_vacancy`: the switch
+/// `migration_to_vacancy`.
 pub fn read(
     world: &GameWorld,
     tag: Option<&str>,
     date: Date,
     table: Option<&CommunityTable>,
     cat: Option<&bf_sim::econ::Catalogue>,
+    to_vacancy: bool,
 ) -> Option<PopulationView> {
     let tag = tag?;
     let c = world.countries.iter().position(|(_, c)| c.tag == tag)?;
-    read_country(world, c, date, table, cat)
+    read_country(world, c, date, table, cat, to_vacancy)
 }
 
 /// Reads country `c` (index in the simulation's order).
@@ -302,6 +336,7 @@ pub fn read_country(
     date: Date,
     table: Option<&CommunityTable>,
     cat: Option<&bf_sim::econ::Catalogue>,
+    to_vacancy: bool,
 ) -> Option<PopulationView> {
     let d = &world.demography;
     let econ = &world.econ;
@@ -409,12 +444,11 @@ pub fn read_country(
         .into_iter()
         .filter_map(|colony| {
             let v = d.territory_rates(econ, c as u16, colony)?;
-            let people = econ
-                .regions
-                .iter()
-                .filter(|r| usize::from(r.market) == c && r.colony == colony)
-                .map(|r| r.population())
-                .sum();
+            let here = || {
+                let all = econ.regions.iter();
+                all.filter(|r| usize::from(r.market) == c && r.colony == colony)
+            };
+            let people = here().map(|r| r.population()).sum();
             Some(Part {
                 colony,
                 people,
@@ -430,6 +464,9 @@ pub fn read_country(
                     .iter()
                     .map(Term::from)
                     .collect(),
+                vacancy: cat
+                    .filter(|_| to_vacancy)
+                    .and_then(|cat| Vacancy::of(cat, here())),
             })
         })
         .collect();

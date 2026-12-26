@@ -1,6 +1,7 @@
 //! Print of the state panel with the hands its plants lack (EW1, `wage_by_scarcity` and
 //! `migration_to_vacancy`): the state with the most empty manual places whose wage is still under
-//! the ceiling. `cargo test -p bf-client --release --test shots_labour_scarcity -- --ignored`;
+//! the ceiling; and of the population panel with the pull of the territory's empty places on
+//! people from abroad. `cargo test -p bf-client --release --test shots_labour_scarcity -- --ignored`;
 //! images in `target/screenshots/state/`.
 
 #[path = "common/shots.rs"]
@@ -68,18 +69,20 @@ fn labour_scarcity() {
     eprintln!("{tag}, state {state}: {:?}", figures.scarcity);
     s.submit(bf_sim::game::GameCommand::ChoosePlayer { tag: tag.clone() });
     s.sim.step();
-    for (locale, size, name, title) in [
+    for (locale, size, name, title, abroad) in [
         (
             "pt-BR",
             egui::vec2(1600.0, 900.0),
             "pt",
             "VAGAS VAZIAS POR PROFISSÃO",
+            "Atração das vagas sobre quem vem de fora",
         ),
         (
             "en",
             egui::vec2(1280.0, 720.0),
             "en-1280",
             "EMPTY JOBS BY PROFESSION",
+            "Pull of the jobs on people from abroad",
         ),
     ] {
         let home = user.join(name);
@@ -101,6 +104,16 @@ fn labour_scarcity() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, "state", &format!("263-labour-scarcity-{name}"));
+        h.key_press(egui::Key::Escape);
+        settle(&mut h);
+        h.key_press(egui::Key::Y);
+        settle(&mut h);
+        h.query_all(egui_kittest::kittest::by().label_contains(abroad))
+            .next()
+            .expect("the pull of the territory's empty places")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, "state", &format!("263b-vacancy-abroad-{name}"));
     }
     // SAFETY: as above.
     unsafe { std::env::remove_var("BF_RULES") };
