@@ -226,9 +226,9 @@ tela de 1280 a coluna do jogador passa da altura da janela antes do fim.
 
   Com a regra `fronts` ligada, as duas aparecem juntas e podem discordar: no caso da passada, a
   aba Guerra mostrava "Atacar" e as frentes, "manter".
-- **Objetivo de outro inimigo (print 416).** A lista do objetivo traz todo estado inimigo vizinho
-  da frente: a frente contra a Polônia oferece a Bucovina, da Romênia. Candidato: filtrar pelo
-  inimigo da frente ou dizer o país na linha.
+- **Objetivo de outro inimigo (print 416, feito).** A frente contra a Polônia também encosta na
+  Romênia e luta com as duas, então a lista do objetivo continua com a Bucovina: agora depois dos
+  estados da Polônia e com o país na linha, "Bucovina (Romênia)".
 
 ### Suprimento pela rota (prints 400 e 401, FN1 e FN1b)
 
@@ -248,9 +248,8 @@ rolagem fica onde estava.
 
 ### Pactos deixados por outros países (FN16, prints 436 e 437)
 
-- **A saída que toca o país aparece duas vezes** na tela de acordos: em Quebras (cláusula por
-  cláusula) e em Pactos deixados (uma linha por pacto). Sugestão: em Quebras, agrupar as
-  cláusulas de uma mesma denúncia numa linha só e tirar dali o que já está em Pactos deixados.
+- **A saída que toca o país aparecia duas vezes** na tela de acordos. Feito: a saída
+  fica só em Encerrados, e Quebras diz numa linha que não há outra.
 - **A denúncia com aviso não aparece.** O sim só encurta o prazo do pacto, sem registro de quem
   denunciou; o pacto segue em Em vigor com o prazo novo. Os pactos de 1925 não têm aviso. Para
   mostrar, precisa de registro no sim (quem e quando), junto com o "histórico de guerras no save".
@@ -419,15 +418,14 @@ rolagem fica onde estava.
 ### A primeira paz espera e a paz segura o par (2a e 3, prints 257 e 258)
 
 - **Tela mínima.**
-  - Com `peace_ask_wait`, o lado da IA na janela Guerra diz que ainda não propôs a paz e em
-    quantas semanas a primeira proposta vem, se o lado dela é o que propõe (o declarado).
+  - Com `peace_ask_wait`, o lado da IA na janela Guerra diz que ainda não propôs a paz e a
+    data a partir da qual a primeira proposta pode vir, se o lado dela é o que propõe (o declarado).
   - Antes, a linha "Propôs a paz há N semanas" aparecia sem proposta nenhuma, porque com a
     chave o contador começa em zero com a guerra.
   - Com `crisis_after_peace`, cada acordo assinado na mesa (em vigor) diz que a IA do outro
     lado não abre crise contra o jogador enquanto ele vale e por 5 anos depois do fim. Os
     encerrados dizem até quando a paz ainda segura o par.
 - **Falta:**
-  - a data da primeira proposta possível, em vez das semanas;
   - o botão de paz do jogador não espera, porque a regra só segura o pedido automático do lado
     declarado. Se o refinamento quiser simetria, é regra, não tela;
   - nos encerrados, a linha é lida por ano (a tela de acordos se relê quando o ano vira). No
@@ -449,11 +447,15 @@ rolagem fica onde estava.
     passo por janeiro, em vez da escala pelos meses.
   - Com `peace_refill_by_class`, uma linha diz quanto da entrada sobra depois de repor a turma
     que sai. A nota de dissolver diz que o exército volta aos poucos, não num janeiro.
+  - Na tela de leis, cada lei do serviço militar diz a meta do exército de terra em paz, e a
+    escolhida diz também o tamanho de hoje, o do próximo janeiro e o de cinco janeiros. A conta
+    (`by_class_ahead`) repete a regra a cada janeiro, com os homens em idade militar e os meses
+    de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
+    anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
 - **Falta:**
   - os janeiros até o alvo são contados no passo deste janeiro. Com a 3b, o passo muda com o
     tamanho (a turma que sai cresce com o exército), então a conta é aproximada;
   - um gráfico do tamanho de paz por ano, com o alvo da lei;
-  - na escolha da lei de conscrição (tela de leis), o alvo e os janeiros da lei nova;
   - "Homens em serviço" soma as forças coloniais e as encomendadas, e a linha da turma, só o
     exército de terra na metrópole. A diferença não tem nome na tela.
 
@@ -527,11 +529,10 @@ rolagem fica onde estava.
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
 
 - **Tela mínima.** Com a chave, a aba Forças mostra os homens de farda da metrópole por ofício que
-  deixaram, do maior para o menor. Os sem ofício anotado (soldados do começo do jogo ou de save
+  deixaram, do maior para o menor, com a parte do ofício que está de farda. Os sem ofício anotado (soldados do começo do jogo ou de save
   anterior ao 82) e os das colônias têm linha própria; a soma é o grupo dos soldados do país.
 - O registro guarda pessoas com a família; a tela converte em homens (`econ::WORKER_SHARE`).
 - **Falta:**
-  - a parte de cada ofício que está de farda (quanto da indústria a guerra tirou);
   - o mesmo por estado, no mapa ou na aba da população;
   - as colônias por ofício.
 
@@ -607,10 +608,9 @@ jogador. Uma linha por item: o que é, por que pesa e a ideia. Nenhuma regra mud
   Agora a linha diz a direção ("se a União Soviética atacar"), lista só quem tem ogiva, com
   artigo ("dos Estados Unidos"), e os aliados sem bomba vêm numa linha à parte.
 
-- **Frações de navio na baixa de janeiro (print 425).** A entrada das Agendas diz "Encouraçados
-  1,10" e "Caças 14,62". As idades de 1925 foram espalhadas por igual, e as coortes guardam
-  frações de elemento. Ideia: arredondar para inteiros na tela ("1 encouraçado") e deixar a
-  fração na dica, ou juntar os aviões numa linha só, já que o jogador não encomenda caça a caça.
+- **Frações de navio na baixa de janeiro (print 425, feito).** A entrada das Agendas diz navios e
+  aviões inteiros ("Encouraçados 1", ou "menos de 1"), e a fração da conta fica na dica. As idades
+  de 1925 foram espalhadas por igual, e as coortes guardam frações de elemento.
 - **A IA ergue os monumentos na data da história (MN8).** Com a regra do dinheiro escolhida, num
   estudo de uma partida, 10 dos 14 monumentos que a IA ergueu começaram no primeiro mês da janela.
   O mapa repete a história em vez de surpreender. Ideia: a janela começar alguns anos depois ou

@@ -43,6 +43,13 @@ fn the_journal_warns_of_the_january_retirements() {
     let e = aging(&snap).expect("the aging entry in October");
     // A type a line, then the cost.
     assert!(e.forces.len() >= 2, "{e:?}");
+    let types = &e.forces[..e.forces.len() - 1];
+    assert!(
+        types
+            .iter()
+            .all(|f| matches!(f.value, Some(bf_client::journal::Value::Whole(n)) if n > 0.0)),
+        "{e:?}"
+    );
     let Some(bf_client::journal::Value::Money(cost)) = e.forces.last().and_then(|f| f.value) else {
         panic!("the cost: {e:?}");
     };

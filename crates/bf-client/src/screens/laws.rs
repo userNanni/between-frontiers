@@ -15,6 +15,7 @@ use egui::text::LayoutJob;
 use egui::{Align2, Color32, Rect, Sense, Ui, Vec2};
 
 use super::government::TabContext;
+use crate::forces_view::{LAW_JANUARIES, LawArmy};
 use crate::keys::{self, id};
 use crate::laws_view::{Blocked, Catalogue, LawsView, Reading, Stance, reading};
 use bf_sim::game::GameCommand;
@@ -92,6 +93,12 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         .or_else(|| view.in_force(picked.group))
         .unwrap_or_else(|| view.laws_of(picked.group)[0]);
 
+    let forces = cx.snap.forces.as_deref();
+    let armies = forces.map_or(&[][..], |f| &f.by_law);
+    // The men the budget pays today (OB1 A).
+    let paid = forces.and_then(|f| f.budget.as_ref()).map(|b| b.afford);
+    let army = armies.iter().find(|a| a.law == law).map(|a| (a, paid));
+
     // The window scrolls as a whole; the columns scroll each on their own inside the height
     // left in it.
     // A little short of the window, so its own scroll bar never shows and steals width.
@@ -109,15 +116,24 @@ pub fn show(ui: &mut Ui, cx: &mut TabContext<'_>) {
         });
         divider_v(ui, height);
         column(ui, "laws-laws", laws_w, height, |ui| {
-            laws(ui, i18n, &view, picked.group, law, &mut picked, |ui| {
-                if let Some(v) = cx.view {
-                    super::migration_law::show(ui, cx, v);
-                }
-            });
+            laws(
+                ui,
+                i18n,
+                &view,
+                armies,
+                picked.group,
+                law,
+                &mut picked,
+                |ui| {
+                    if let Some(v) = cx.view {
+                        super::migration_law::show(ui, cx, v);
+                    }
+                },
+            );
         });
         divider_v(ui, height);
         column(ui, "laws-stances", stances_w, height, |ui| {
-            if let Some(command) = stances(ui, i18n, &view, law) {
+            if let Some(command) = stances(ui, i18n, &view, army, law) {
                 cx.commands.push(command);
                 picked.sent = Some((law, cx.snap.tick));
             }
@@ -267,10 +283,12 @@ pub(super) fn one_line(
 // Column 2: the laws of the group
 
 /// `migration` draws the migration law, under the laws of the group it adds to.
+#[allow(clippy::too_many_arguments)]
 fn laws(
     ui: &mut Ui,
     i18n: &I18n,
     view: &LawsView,
+    armies: &[LawArmy],
     group: usize,
     law: usize,
     picked: &mut Picked,
@@ -285,7 +303,8 @@ fn laws(
         bf_ui_kit::small(ui, &i18n.tr("laws-not-held-hint"));
     }
     for l in view.laws_of(group) {
-        let card = law_card(ui, i18n, view, l, l == law, Some(l) == current);
+        let army = armies.iter().find(|a| a.law == l);
+        let card = law_card(ui, i18n, view, army, l, l == law, Some(l) == current);
         let key = view.law_key(l);
         if card.clicked() || keys::item(ui, 'Y', format!("laws.law.{key}"), key, card.rect) {
             picked.group = group;
@@ -367,6 +386,7 @@ fn law_card(
     ui: &mut Ui,
     i18n: &I18n,
     view: &LawsView,
+    army: Option<&LawArmy>,
     law: usize,
     selected: bool,
     in_force: bool,
@@ -412,6 +432,10 @@ fn law_card(
                 &value_text(i18n, e.effect, e.value),
                 ink(ui).text,
             );
+        }
+        if let Some(a) = army {
+            let target = i18n.int(a.target);
+            pair_line(ui, &i18n.tr("laws-army-size"), &target, ink(ui).text);
         }
         let scopes: Vec<String> = view
             .scopes(law)
@@ -488,8 +512,35 @@ fn pair_line(ui: &mut Ui, left: &str, right: &str, right_color: Color32) {
 // ---------------------------------------------------------------------------------------------
 // Column 3: the chosen law, its comparison with the law in force, and the stances
 
+/// The land army in peace the chosen conscription law asks for, and how far the next Januaries
+/// take it (1a, `peace_army_by_class`). `paid`: the men the budget pays today.
+fn law_army(ui: &mut Ui, i18n: &I18n, a: &LawArmy, paid: Option<i64>) {
+    bf_ui_kit::gap(ui, space::XS);
+    bf_ui_kit::caption(ui, &i18n.tr("forces-by-class"));
+    let januaries = [("januaries", Arg::Num(LAW_JANUARIES as f64))];
+    for (name, men) in [
+        (i18n.tr("forces-by-class-here"), a.here),
+        (i18n.tr("laws-army-target"), a.target),
+        (i18n.tr("forces-by-class-next"), a.next),
+        (i18n.tr_args("laws-army-later", &januaries), a.later),
+    ] {
+        bf_ui_kit::stat_row(ui, &name, &i18n.int(men));
+    }
+    bf_ui_kit::small(ui, &i18n.tr("laws-army-note"));
+    if let Some(paid) = paid.filter(|&p| p < a.next.max(a.later)) {
+        let men = [("men", Arg::String(i18n.int(paid)))];
+        bf_ui_kit::small(ui, &i18n.tr_args("laws-army-budget", &men));
+    }
+}
+
 /// Returns the command when the player proposes the law.
-fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<GameCommand> {
+fn stances(
+    ui: &mut Ui,
+    i18n: &I18n,
+    view: &LawsView,
+    army: Option<(&LawArmy, Option<i64>)>,
+    law: usize,
+) -> Option<GameCommand> {
     let mut out = None;
     let in_force = view.in_force(view.law_group(law)) == Some(law);
     bf_ui_kit::heading(ui, &i18n.tr(&format!("law-{}", view.law_key(law))));
@@ -580,6 +631,10 @@ fn stances(ui: &mut Ui, i18n: &I18n, view: &LawsView, law: usize) -> Option<Game
             );
             effect_line(ui, i18n, c.effect, &text, ink(ui).text);
         }
+    }
+
+    if let Some((army, paid)) = army {
+        law_army(ui, i18n, army, paid);
     }
 
     bf_ui_kit::gap(ui, space::XS);
