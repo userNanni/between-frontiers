@@ -427,7 +427,21 @@ const UNIFORM_SHOWN: usize = 4;
 /// each trade they are.
 fn uniform(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
     bf_ui_kit::caption(ui, &i18n.tr("state-panel-uniform"));
-    let (named, rest) = c.trades.split_at(c.trades.len().min(UNIFORM_SHOWN));
+    trades_in_uniform(ui, i18n, &c.trades, c.unrecorded);
+    if !c.trades.is_empty() {
+        bf_ui_kit::small(ui, &i18n.tr("state-panel-uniform-note"));
+    }
+}
+
+/// The rows of men in uniform by trade: the largest by name with their share, the rest in one,
+/// and those with no recorded trade.
+pub(super) fn trades_in_uniform(
+    ui: &mut Ui,
+    i18n: &I18n,
+    trades: &[(usize, i64, f64)],
+    unrecorded: i64,
+) {
+    let (named, rest) = trades.split_at(trades.len().min(UNIFORM_SHOWN));
     for &(i, men, share) in named {
         let key = bf_sim::economy::PROFESSIONS.get(i).copied().unwrap_or("?");
         let share = crate::text::share_text(i18n, share, 1);
@@ -440,14 +454,11 @@ fn uniform(ui: &mut Ui, i18n: &I18n, c: &crate::forces_view::CameFrom) {
     let others: i64 = rest.iter().map(|t| t.1).sum();
     for (key, men) in [
         ("state-panel-uniform-others", others),
-        ("forces-came-from-unrecorded", c.unrecorded),
+        ("forces-came-from-unrecorded", unrecorded),
     ] {
         if men > 0 {
             bf_ui_kit::stat_row(ui, &i18n.tr(key), &i18n.int(men));
         }
-    }
-    if !named.is_empty() {
-        bf_ui_kit::small(ui, &i18n.tr("state-panel-uniform-note"));
     }
 }
 

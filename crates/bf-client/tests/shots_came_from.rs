@@ -1,5 +1,6 @@
 //! Print of the men in uniform by the trade they left (`call_up_from_all`) in the forces tab:
-//! France some months after a mobilization, with a reserve of two million put in for the print.
+//! France some months after a mobilization, with a reserve of two million put in for the print, and
+//! forty thousand colonial troops on order.
 //! `cargo test -p bf-client --release --test shots_came_from -- --ignored`; images in
 //! `target/screenshots/forces/`.
 
@@ -41,6 +42,13 @@ fn soldiers_by_the_trade_they_left() {
     s.submit(bf_sim::game::GameCommand::Mobilize {
         tag: tag.clone(),
         on: true,
+    });
+    // The mobilization calls nobody in the colonies: only troops ordered there record a trade.
+    s.submit(bf_sim::game::GameCommand::OrderForces {
+        tag: tag.clone(),
+        unit: "garrison".into(),
+        elements: 40,
+        colonial: true,
     });
     while s.clock().date < Date::new(1925, 8, 3) {
         s.sim.step();
@@ -88,6 +96,17 @@ fn soldiers_by_the_trade_they_left() {
             .scroll_to_me();
         settle(&mut h);
         shot(&mut h, THEME, &format!("266-came-from-{name}"));
+        let title = if name == "pt" {
+            "DAS COLÔNIAS, "
+        } else {
+            "OF THE COLONIES "
+        };
+        h.query_all(egui_kittest::kittest::by().label_contains(title))
+            .next()
+            .expect("the men of the colonies by trade")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("266-colony-uniform-{name}"));
         h.key_press(egui::Key::Escape);
         settle(&mut h);
         {
