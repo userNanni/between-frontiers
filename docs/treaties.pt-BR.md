@@ -648,7 +648,8 @@ fecha.
   (`false`): `TreatyState::seed_1925` copia os tratados de `diplomacy.ron` em vigor na data de
   início que têm cláusulas, só com as cláusulas contínuas (as de execução única agiram antes de
   1925). O lado forte (`senior`) é o lado A; no tratado sem lado forte, todos são o lado A. Sem
-  prazo: o fim escrito no arquivo é história, não roteiro. Desligada, só ficam os acordos
+  prazo: o fim escrito no arquivo é história, não roteiro (com `treaty_terms`, vale o prazo já
+  previsto em 1925; "O prazo previsto"). Desligada, só ficam os acordos
   assinados em jogo (independência, paz), e o hash é o da `main`.
 - **O que a guerra pede a terceiros:** `TreatyState::duties(agressor, atacado)` lê os acordos em
   vigor e devolve, na ordem dos acordos e das cláusulas, quem entra ao lado do atacado (`defence`,
@@ -909,6 +910,31 @@ históricos. A proposta chega à mesa como qualquer outra, com 4 semanas de praz
 - **Dado de 1925:** a união do Sarre com a França ganhou o `until` na própria cláusula
   (1935-03-01, os quinze anos de Versalhes, art. 49), porque os acordos não copiam o fim do
   tratado.
+
+### O prazo previsto
+
+Atrás de `treaty_terms` (desligada; precisa de `treaties_in_force`). O acordo de 1925 acaba na data
+que já estava marcada ou prometida em 1/1/1925 (`term_end` em `diplomacy.ron`), copiada para o
+`until` de cada cláusula na criação do mundo. No dia 2 de cada mês, o acordo em que todas as
+cláusulas já venceram vai para `ended`, sem quebra e sem perda de reputação. Vale também para o
+acordo assinado em jogo. O fim que a história só decidiu depois (`until` do tratado) continua
+sendo referência, não roteiro.
+
+| Acordo | Fim previsto em 1/1/1925 | De onde vem | Fim na história |
+|---|---|---|---|
+| Ocupação da Nicarágua | 31/1/1925 (dia: estimativa) | nota dos EUA de 14/11/1923, citada em FRUS 1925, v. II, doc. 473 | 3/8/1925, prorrogada em 14/1/1925 |
+| Ocupação do Ruhr | 16/8/1925 (contado da assinatura: estimativa) | Plano Dawes: tropas fora em um ano | 25/8/1925 |
+| Ocupação da Renânia | 10/1/1935 | Versalhes, arts. 428 e 429: quinze anos | 30/6/1930, acertada na Haia em 1929 |
+| União aduaneira do Sarre | 1/3/1935, já na cláusula | Versalhes, art. 49 | 1/3/1935 |
+
+Ficam sem prazo, porque não se achou um fim previsto em 1925: Tratado de Darin (substituído em
+1927), Cuba (1934), Panamá (1939) e Egito (1936). O Tratado Naval de Washington também fica: o texto
+sobre a duração não foi lido. O tratado Anglo-Iraquiano é vínculo de `countries.ron`, sem cláusula,
+e não vira acordo.
+
+Um acordo em vigor aproxima as partes (`relations.rs`); quando ele acaba, a hostilidade entre elas
+pode subir. Alemanha e potências da Renânia continuam ligadas por Versalhes; Nicarágua e EUA não têm
+outro acordo no dado.
 
 ### A fazer: a paz entre coalizões na mesa
 

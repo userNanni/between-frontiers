@@ -377,7 +377,7 @@ impl LawsView {
         self.changes_in(group).is_empty()
     }
 
-    /// Whom the law acts on: metropole, communities it targets, colonies.
+    /// Whom the law acts on: metropole, communities it targets, colonies (where there are any).
     pub fn scopes(&self, law: usize) -> Vec<Scope> {
         let mut out = Vec::new();
         if self.politics.applies(law, Scope::Metropole) {
@@ -385,7 +385,9 @@ impl LawsView {
         } else if self.politics.applies(law, Scope::Targeted) {
             out.push(Scope::Targeted);
         }
-        if self.politics.applies(law, Scope::Colonies) {
+        // A country without colonies has a group with no law: the colonial one.
+        let colonies = self.in_force.iter().all(Option::is_some);
+        if colonies && self.politics.applies(law, Scope::Colonies) {
             out.push(Scope::Colonies);
         }
         out
@@ -567,6 +569,10 @@ mod tests {
             assert_eq!(bra.in_force(g).is_none(), colonial, "{}", bra.group_key(g));
             assert!(fra.in_force(g).is_some(), "{}", fra.group_key(g));
         }
+        let colonial = |v: &LawsView| {
+            (0..v.politics().laws.len()).any(|l| v.scopes(l).contains(&Scope::Colonies))
+        };
+        assert!(!colonial(&bra) && colonial(&fra));
         assert!(bra.source.as_deref().is_some_and(|s| s.contains("1891")));
         assert_eq!(bra.categories().len(), 7);
     }
