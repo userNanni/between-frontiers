@@ -528,11 +528,10 @@ rolagem fica onde estava.
 ### Soldados pelo ofício que deixaram (`call_up_from_all`, print 266)
 
 - **Tela mínima.** Com a chave, a aba Forças mostra os homens de farda da metrópole por ofício que
-  deixaram, do maior para o menor. Os sem ofício anotado (soldados do começo do jogo ou de save
+  deixaram, do maior para o menor, com a parte do ofício que está de farda. Os sem ofício anotado (soldados do começo do jogo ou de save
   anterior ao 82) e os das colônias têm linha própria; a soma é o grupo dos soldados do país.
 - O registro guarda pessoas com a família; a tela converte em homens (`econ::WORKER_SHARE`).
 - **Falta:**
-  - a parte de cada ofício que está de farda (quanto da indústria a guerra tirou);
   - o mesmo por estado, no mapa ou na aba da população;
   - as colônias por ofício.
 
