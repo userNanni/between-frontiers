@@ -161,6 +161,26 @@ renda do campo em %, em 1º de janeiro):
 **O que a tela pode mostrar:** por estado, os demitidos ainda sem vaga e quanto a renda do campo está abaixo do
 costume (`GameWorld::livelihood`).
 
+## 6. O demitido espera (chave `laid_off_wait`, desligada)
+
+É o primeiro elo da crise: emprego e renda. Precisa de `jobs_follow_use`; sem ela, não faz nada. Código:
+`econ/monthly.rs` (`labour_region`), com o estoque da seção 5.
+
+- **A fábrica guarda a equipe inteira até 90 % de uso.** Abaixo disso, as vagas são níveis × uso ÷ 0,90, e ela
+  demite 15 % do excesso por mês. É o mesmo 90 % que libera obra nova. Sem essa folga, a ociosidade normal já
+  demite: o uso médio é 88 % sem crise nenhuma.
+- **O demitido não vai para a rua no mesmo mês.** Ele fica sem trabalho, conta como desempregado e sai do estoque
+  quando uma fábrica contrata ou, 4 % por mês, quando a rua vira o ofício dele (valores de desenho da seção 5).
+- **Quem lê.** O mercado de trabalho e todos que já leem o desemprego. Os movimentos continuam lendo a conta de
+  `lost_living` só com aquela chave ligada; com as duas, o estoque é um só.
+- **O save não muda de versão:** o campo é o da seção 5.
+
+**Não ligar ainda.** Medida como estudo em 2026-12-26 (rd1 com `opening_at_rest`, 1925 a 1933, um corte de 9,7 %
+do PIB no fundo de obras dos EUA, dois empurrões), a regra faz o desemprego subir 2 pontos com o corte, contra
+zero sem ela. A queda do PIB por dólar cortado não aumenta: 1,04 | 1,02, contra 1,07 | 1,08. E, sem corte
+nenhum, o PIB dos EUA de 1929 já muda +2,3 | +1,1 %. Antes dela vêm a reposição do que se gasta, o custo próprio
+de cada prédio e a falta de serviços.
+
 ## Limites
 
 - Uma rodada por caso, sem perturbação; diferenças de 1 ou 2 pontos podem ser ruído.
