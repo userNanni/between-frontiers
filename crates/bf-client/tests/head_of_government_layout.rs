@@ -38,6 +38,16 @@ fn has(h: &H, part: &str) -> bool {
     nodes(h).iter().any(|n| n.label.contains(part))
 }
 
+/// Whether the country panel says `part`, in sight or scrolled out of it: the follow list, on the
+/// other side of the screen, gives the news of a head's death by name.
+fn panel_says(h: &H, part: &str) -> bool {
+    let all = nodes(h);
+    let panel = all.iter().find(|n| n.label == "country-panel");
+    let x = panel.expect("the country panel").rect.x_range();
+    all.iter()
+        .any(|n| n.label.contains(part) && x.contains(n.rect.center().x))
+}
+
 /// The first week of February 1925 of `tag`.
 fn session(tag: &str, rules: &str) -> Session {
     let data = bf_sim::data::GameData::load_with(&root(), rules).expect("game data");
@@ -119,7 +129,7 @@ fn the_country_panel_names_the_head_of_government_while_there_is_one() {
             }
             let shown = case == "office";
             for text in [title, longest.name.as_str()] {
-                if has(&h, text) != shown {
+                if panel_says(&h, text) != shown {
                     failures.push(format!("{name}: {text:?}, wanted {shown}"));
                 }
             }
