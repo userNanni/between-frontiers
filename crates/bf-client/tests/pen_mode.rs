@@ -5,7 +5,10 @@ mod common;
 #[path = "common/pen_case.rs"]
 mod pen_case;
 
+use bf_client::map::lens::Lens;
 use bf_client::pen::{Shape, Tool};
+use bf_client::screens::Screen;
+use bf_client::screens::lens_panel::choose;
 use common::layout::{SIZES, app};
 use egui::{Key, Modifiers, PointerButton, pos2};
 use egui_kittest::kittest::Queryable;
@@ -163,4 +166,51 @@ fn the_toolbar_fits_every_screen() {
         }
     }
     let _ = std::fs::remove_dir_all(&user);
+}
+
+/// The panel of a sea route keeps clear of the toolbar and of the HUD, with the map mode picker
+/// open or folded.
+#[test]
+fn the_route_panel_keeps_clear() {
+    // Bombay to London, through Suez and Gibraltar.
+    const ENDS: (u16, u16) = (358, 276);
+    let user = std::env::temp_dir().join(format!("bf-pen-route-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&user);
+    let mut h = app(user.clone(), "pt-BR", egui::vec2(1280.0, 720.0));
+    h.run_steps(4);
+    campaign(&mut h, &user);
+    let shared = &mut h.state_mut().shared;
+    let world = shared.world.as_ref().unwrap();
+    choose(shared.map_view.as_mut().unwrap(), world, Lens::Sea, 1925);
+    let Screen::Game(g) = &mut h.state_mut().screen else {
+        panic!("not in a campaign");
+    };
+    (g.sea_view_mut().from, g.sea_view_mut().to) = (Some(ENDS.0), Some(ENDS.1));
+    let mut failures = Vec::new();
+    for (w, hh) in SIZES {
+        h.set_size(egui::vec2(w, hh));
+        for (modes, drawing) in [(false, false), (false, true), (true, false), (true, true)] {
+            h.state_mut().shared.hud.layout.map_modes_open = modes;
+            pen(&mut h).on = drawing;
+            steps(&mut h);
+            let case = format!("{w}x{hh}, modes {modes}, pen {drawing}");
+            let route = h.get_by_label("sea-route").rect();
+            if !h.ctx.content_rect().contains_rect(route) {
+                failures.push(format!("{case}: {route:?} off the screen"));
+            }
+            // The drawing button is the corner of the map mode picker.
+            let mut others = vec!["time", "country-figures", "Desenhar por cima do mapa"];
+            if drawing {
+                others.push("pen-bar");
+            }
+            for other in others {
+                let r = h.get_by_label_contains(other).rect();
+                if route.intersects(r) {
+                    failures.push(format!("{case}: {route:?} over {other} {r:?}"));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&user);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

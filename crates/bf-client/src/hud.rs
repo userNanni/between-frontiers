@@ -545,6 +545,41 @@ pub fn clamp_into(r: Rect, screen: Rect) -> Rect {
     Rect::from_min_size(min, size)
 }
 
+/// Where a bar or panel of `size` goes at the foot of `screen`: centred in what `panels` leave
+/// free across, as low as it fits, so above the ones it has no room beside. With no room at all,
+/// centred at the foot, over them.
+pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
+    let area = screen.shrink(GAP);
+    let place =
+        |x: f32, bottom: f32| Rect::from_min_size(pos2(x - size.x / 2.0, bottom - size.y), size);
+    let mut feet = vec![area.bottom()];
+    feet.extend(panels.iter().map(|r| r.top() - GAP));
+    feet.retain(|y| *y <= area.bottom() && y - size.y >= area.top());
+    feet.sort_by(|a, b| b.total_cmp(a));
+    let middle = screen.center().x;
+    for bottom in feet {
+        let (mut left, mut right) = (area.left(), area.right());
+        for r in panels {
+            if r.bottom() <= bottom - size.y || r.top() >= bottom {
+                continue;
+            }
+            if r.center().x < middle {
+                left = left.max(r.right() + GAP);
+            } else {
+                right = right.min(r.left() - GAP);
+            }
+        }
+        if right - left >= size.x {
+            let half = size.x / 2.0;
+            return place(
+                middle.clamp(left + half, (right - half).max(left + half)),
+                bottom,
+            );
+        }
+    }
+    place(middle, area.bottom())
+}
+
 /// Ways out of the blocks for `r`: beside each block (left, right, above, below), and for a
 /// panel that may shrink, its bottom raised above a block or its top lowered under one.
 fn candidates(r: Rect, blocks: &[Rect], min_height: Option<f32>) -> Vec<Rect> {
@@ -806,6 +841,25 @@ mod tests {
 
     fn sizes() -> BTreeMap<PanelId, Vec2> {
         sizes_on(1600.0)
+    }
+
+    #[test]
+    fn at_the_foot_between_the_panels_or_above_them() {
+        let s = screen(1280.0, 720.0);
+        let size = vec2(420.0, 200.0);
+        let modes = Rect::from_min_max(pos2(12.0, 586.0), pos2(684.0, 708.0));
+        let country = Rect::from_min_max(pos2(888.0, 80.0), pos2(1268.0, 708.0));
+        assert_eq!(at_foot(s, size, &[]).center_bottom(), pos2(640.0, 708.0));
+        // Beside the picker when there is room, above it when the country's panel takes it.
+        assert_eq!(at_foot(s, size, &[modes]).min, pos2(696.0, 508.0));
+        let r = at_foot(s, size, &[modes, country]);
+        assert_eq!(r.max, pos2(850.0, 574.0));
+        // No room anywhere: at the foot, in the middle.
+        let wall = Rect::from_min_max(pos2(12.0, 0.0), pos2(1268.0, 720.0));
+        assert_eq!(
+            at_foot(s, size, &[wall]).center_bottom(),
+            pos2(640.0, 708.0)
+        );
     }
 
     #[test]

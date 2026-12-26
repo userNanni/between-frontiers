@@ -170,6 +170,17 @@ fn sea_lens_edge() {
         drag(&mut h, &stroke);
         settle(&mut h);
         shot(&mut h, THEME, &format!("511-sea-pen-route-{tag}"));
+        // With the map mode picker open, and then without the pen.
+        h.state_mut().shared.hud.layout.map_modes_open = true;
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("515-sea-route-modes-pen-{tag}"));
+        let Screen::Game(g) = &mut h.state_mut().screen else {
+            panic!("not in a campaign");
+        };
+        g.pen_mut().on = false;
+        settle(&mut h);
+        shot(&mut h, THEME, &format!("516-sea-route-modes-{tag}"));
+        h.state_mut().shared.hud.layout.map_modes_open = false;
     }
     let _ = std::fs::remove_dir_all(&user);
 }

@@ -775,6 +775,12 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
     let sizes = hud_sizes(state, shared, ui.ctx(), rect, player);
     let places = shared.hud.resolved(rect, &sizes).clone();
     let place = |p: PanelId| places.rect(p);
+    // What the bars and panels at the foot of the screen keep clear of.
+    let taken: Vec<Rect> = PanelId::ALL
+        .into_iter()
+        .filter_map(place)
+        .chain(places.free)
+        .collect();
 
     let map_rect = rect;
     let mut fold_lens = false;
@@ -962,7 +968,13 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
             }
         }
         if let Some(src) = &sea {
-            let res = super::sea_lens::route_panel(ui, rect, src, &mut state.sea, route.as_ref());
+            // Above the drawing toolbar, which takes the foot of the screen.
+            let mut above = rect;
+            if pen_active {
+                above.max.y = super::pen::bar_place(rect, &taken).top();
+            }
+            let sea = &mut state.sea;
+            let res = super::sea_lens::route_panel(ui, above, &taken, src, sea, route.as_ref());
             if let Some(s) = res.toggle
                 && !state.sea.closed.remove(&s)
             {
@@ -1269,8 +1281,7 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
 
     // The drawing toolbar, between the panels at the bottom.
     if pen_active && state.pen.on {
-        let panels = PanelId::ALL.into_iter().filter_map(place);
-        let bar = super::pen::bar_place(rect, panels);
+        let bar = super::pen::bar_place(rect, &taken);
         super::pen::bar(ui, bar, &shared.i18n, &mut state.pen);
     }
 

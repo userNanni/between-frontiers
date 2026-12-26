@@ -382,10 +382,12 @@ pub fn show(
 }
 
 /// The route asked for, its length and the passages on the way, each with a switch that closes
-/// it in the preview. Over `screen`, and over all that lies on the map.
+/// it in the preview. At the foot of `screen`, clear of the HUD's `panels`, and over all that lies
+/// on the map.
 pub fn route_panel(
     ui: &mut Ui,
     screen: Rect,
+    panels: &[Rect],
     src: &Sources<'_>,
     view: &mut SeaView,
     route: Option<&Route>,
@@ -398,13 +400,7 @@ pub fn route_panel(
     let id = egui::Id::NULL.with("bf-sea-route");
     let height: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(160.0);
     let width = 420.0f32.min(screen.width() - 2.0 * space::LG);
-    let rect = Rect::from_min_size(
-        Pos2::new(
-            screen.center().x - width / 2.0,
-            screen.bottom() - space::LG - height,
-        ),
-        Vec2::new(width, height),
-    );
+    let rect = crate::hud::at_foot(screen, Vec2::new(width, height), panels);
     keys::cover(ui, rect);
     super::frame(ui, rect, "sea-route");
     ui.interact(rect, id.with("block"), Sense::click_and_drag());
