@@ -453,6 +453,41 @@ o que só difere nos edifícios que declaram capital por método; nenhuma dessas
 
 **O que a tela pode mostrar.** Nada novo: a troca aparece como as outras.
 
+### Só moderniza quem vende
+
+**O problema.** A fazenda troca de método quando o novo rende 10 % mais por nível, sem olhar se há comprador. Nos
+Estados Unidos, com terra parada desde 1926, a colheita possível por fazenda de trigo sobe 50 % até 1929; na história,
+a colheita por área ficou quase igual (1,03).
+
+**A regra.** Chave `staple_farms_switch_if_sold`, desligada. A fazenda de trigo, milho ou arroz só troca de método se,
+no país, os níveis em uso × a parte da colheita vendida na semana passada chegarem a 90 % dos níveis prontos e em obra.
+É a barra que a fazenda nova já tem de vencer, com a venda acrescentada.
+
+- **Fora da regra:** o método que o governo manda usar, as outras lavouras e as fábricas.
+- **Save:** nada muda. A conta é refeita no dia da troca com o que o save já guarda.
+
+**O que o estudo mediu.** Perfil `rd1` com `opening_at_rest`, 1925 a 1933, dois empurrões por caso. Critério escrito
+antes das rodadas. Estados Unidos, 1925 = 1:
+
+| | sem | com | história (trigo) |
+|---|---:|---:|---:|
+| colheita possível por fazenda de trigo, 1929 | 1,50 | 1,12 a 1,13 | 1,03 |
+| idem, 1933 | 1,97 | 1,23 a 1,24 | 0,96 |
+| níveis das três fazendas que trocam, 1927 a 1933 | 880 | 75 a 84 | |
+
+A história são médias de três safras (1923–25, 1927–29 e 1931–33) da produção por área colhida ([A]). O número de fazendas
+e a comida do mundo ficam como sem a chave, dentro dos limites do critério.
+
+**O que pesa contra.**
+
+- **Nos Estados Unidos ela não freia: para.** De 1929 a 1933 nenhuma das três fazendas troca de método, e nada até 1933
+  mostra quando a troca recomeça.
+- **A terra continua sobrando:** o uso da fazenda de trigo cai a 0,55 em 1933 (sem a chave, a 0,33).
+- **O milho melhora menos:** 1,31 em 1929, contra 1,01 na história.
+
+**Ligar** depende de uma rodada além de 1933, que mostre se a modernização volta e se a comida do mundo aguenta. Até lá,
+a chave não deve entrar no `rd1`.
+
 ### A hora da família (TR1, degrau 1)
 
 **A regra.** Chave `family_hours_unpaid`, desligada. Ao pesar uma troca de método, a fazenda deixa de contar
@@ -719,6 +754,8 @@ Só números isolados, com citação; nenhuma tabela entrou no repositório. Nad
   e D 182–198 (p. 139)
   ([census.gov](https://www2.census.gov/library/publications/1975/compendia/hist_stats_colonial-1970/hist_stats_colonial-1970p1-chD.pdf)).
   Obra do governo dos EUA, domínio público. Energia e água ficam com o transporte, em serviços.
+- **[A]** USDA, *Agricultural Statistics 1936*, tab. 1 (p. 6, trigo) e tab. 37 (p. 33, milho). Obra do governo dos EUA,
+  domínio público.
 - **[J]** IPSS, tab. 8-7, do censo do Japão
   ([ipss.go.jp](https://www.ipss.go.jp/syoushika/tohkei/Data/Popular2026/T08-07.files/sheet001.htm)).
   Energia e água em serviços. Licença não declarada na tabela.

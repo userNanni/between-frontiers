@@ -384,6 +384,17 @@ fn switched_methods(
             if unlocks_on {
                 tech.effects.retain(|(e, _)| e != "research");
             }
+            for under in std::mem::take(&mut tech.under_switch) {
+                let Some(is_on) = switch_is_on(switches, &under.switch) else {
+                    return Err(format!(
+                        "research/technologies.ron: {}: unknown switch {}",
+                        tech.key, under.switch
+                    ));
+                };
+                if is_on {
+                    tech.methods.extend(under.methods);
+                }
+            }
         }
     }
     Ok(())
@@ -398,6 +409,7 @@ fn switch_is_on(switches: &crate::game::Switches, name: &str) -> Option<bool> {
         "tractor_cost_by_source" => Some(switches.tractor_cost_by_source),
         "tractor_harvest_by_source" => Some(switches.tractor_harvest_by_source),
         "tractor_hands_by_source" => Some(switches.tractor_hands_by_source),
+        "mechanized_works_by_technology" => Some(switches.mechanized_works_by_technology),
         _ => None,
     }
 }
@@ -856,6 +868,13 @@ impl GameData {
         let purchases: PurchasesFile = read(&data.join("economy/purchases.ron"))?;
         let mut catalogue =
             Catalogue::build(&goods, &buildings, &needs, &purchases).map_err(|e| e.to_string())?;
+        let rules = purchases.upkeep_rules;
+        if switches.households_spend_spare {
+            catalogue.spare_ceiling = Fixed::from_int(i64::from(rules.spare_ceiling_loose));
+        }
+        if switches.upkeep_replaces_wear {
+            catalogue.replaced_wear = Some(rules.replaced_wear);
+        }
         let tree = technologies
             .map(|mut file| {
                 // Without radium the tree is main's: the technology its use fades with leaves.

@@ -209,6 +209,8 @@ pub struct PurchasesFile {
     pub state: Vec<(String, i64)>,
     /// What the investment pool spends on upkeep and housing.
     pub upkeep: Vec<(String, i64)>,
+    /// The bounds of what households spend and what the fund keeps up (MT1).
+    pub upkeep_rules: UpkeepRules,
     /// Goods of a construction basket that are the building itself, delivered by the building
     /// trade as construction points.
     pub building_work: Vec<String>,
@@ -217,6 +219,18 @@ pub struct PurchasesFile {
     /// Trade with a partner (`docs/trade.pt-BR.md`).
     #[serde(default)]
     pub trade: TradeDef,
+}
+
+/// What households spend of their spare money and how the plants are kept (MT1).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct UpkeepRules {
+    /// Times the upper needs a household's plan reaches with the money left over.
+    pub spare_ceiling: i32,
+    /// The same with `game::Switches::households_spend_spare`.
+    pub spare_ceiling_loose: i32,
+    /// The plants' wear the fund makes good, ten-thousandths a year
+    /// (`game::Switches::upkeep_replaces_wear`).
+    pub replaced_wear: i64,
 }
 
 /// The parameters of trade with a partner, all design values.

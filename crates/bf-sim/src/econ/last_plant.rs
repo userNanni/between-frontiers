@@ -139,6 +139,110 @@ pub fn upkeep(cat: &Catalogue, world: &GameWorld, wear: Fixed) -> Vec<Upkeep> {
     out
 }
 
+/// A month of the plants' wear and what the funds make good of it (`Catalogue::replaced_wear`).
+#[derive(Default)]
+pub struct Mended {
+    /// The wear left to each private plant: state, plant, levels.
+    wear: Vec<(usize, usize, Fixed)>,
+    /// What each fund orders, by market and good; empty with the rule off.
+    orders: Vec<Vec<Fixed>>,
+    /// The orders at today's prices, by market.
+    costs: Vec<Fixed>,
+}
+
+impl Mended {
+    /// The part of market `mi`'s fund the month's upkeep takes before any new work.
+    pub fn cost(&self, mi: usize) -> Fixed {
+        self.costs.get(mi).copied().unwrap_or(Fixed::ZERO)
+    }
+
+    /// The orders join the goods the fund buys week by week; what nobody paid for wears out.
+    pub fn apply(&self, econ: &mut Economy) {
+        for &(ri, pi, left) in &self.wear {
+            econ.regions[ri].plants[pi].wear += left;
+        }
+        for (m, goods) in econ.markets.iter_mut().zip(&self.orders) {
+            for (left, q) in m.construction.iter_mut().zip(goods) {
+                *left += *q;
+            }
+        }
+    }
+}
+
+/// The month's part of the private plants' wear, `rate` ten-thousandths of their value a year,
+/// paid by each country's fund before its new works, best return first within its cash. A plant
+/// that loses money, the state's and the crafts are not mended, nor is what nobody sells. With
+/// `hand_farms` a farm worked by hand does not wear out (`yearly::kept_by_family`).
+pub fn mend(cat: &Catalogue, world: &GameWorld, rate: i64, month: i64, hand_farms: bool) -> Mended {
+    let econ = &world.econ;
+    let n = econ.markets.len();
+    let mut out = Mended {
+        wear: Vec::new(),
+        orders: vec![vec![Fixed::ZERO; cat.goods.len()]; n],
+        costs: Vec::with_capacity(n),
+    };
+    // By market: return, place in `out.wear`, value of the month's wear, kind.
+    let mut lists: Vec<Vec<(Fixed, usize, Fixed, u16)>> = vec![Vec::new(); n];
+    for (ri, r) in econ.regions.iter().enumerate() {
+        let mi = usize::from(r.market);
+        let m = &econ.markets[mi];
+        for (pi, p) in r.plants.iter().enumerate() {
+            let b = &cat.buildings[usize::from(p.kind)];
+            let lasts = hand_farms && super::yearly::kept_by_family(b, p.method);
+            if p.levels <= 0 || b.public || b.informal || lasts {
+                continue;
+            }
+            // The twelve months add up to the year's wear, to the last unit.
+            let upto = |k: i64| Fixed::from_int(p.levels).mul_ratio(rate * k, 120_000);
+            let due = upto(month) - upto(month - 1);
+            let level = level_capital(cat, usize::from(p.kind), 0, plant_tfp(r, m, b))
+                * b.methods[usize::from(p.method)]
+                    .capital
+                    .unwrap_or(Fixed::ONE);
+            let paid_for = p.profit > Fixed::ZERO
+                && level > Fixed::ZERO
+                && !b.state_firm
+                && !b.traditional
+                && world.industry.state_level(ri, p.kind) == 0;
+            if paid_for {
+                let gain = p.profit / (level * p.levels);
+                lists[mi].push((gain, out.wear.len(), level * due, p.kind));
+            }
+            out.wear.push((ri, pi, due));
+        }
+    }
+    for (mi, (mut list, m)) in lists.into_iter().zip(&econ.markets).enumerate() {
+        let fund = m.pool.max(Fixed::ZERO);
+        let mut cash = fund;
+        list.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        for (_, at, value, kind) in list {
+            let mut kept = Fixed::ZERO;
+            for &(g, part, work) in &cat.buildings[usize::from(kind)].construction {
+                let bought = usize::from(cat.construction.filter(|_| work).unwrap_or(g));
+                let price = m.price[bought];
+                if m.buy_ratio[usize::from(g)] <= Fixed::ZERO || price <= Fixed::ZERO {
+                    continue;
+                }
+                // Building work is measured in points, at their base price.
+                let unit = if work {
+                    cat.goods[bought].base_price
+                } else {
+                    price
+                };
+                let q = value.mul_ratio(part, 1000) / unit;
+                let paid = fill(cash, q * price);
+                out.orders[mi][bought] += q * paid;
+                cash -= q * price * paid;
+                kept += paid.mul_ratio(part, 1000);
+            }
+            let left = &mut out.wear[at].2;
+            *left *= Fixed::ONE - kept;
+        }
+        out.costs.push(fund - cash);
+    }
+    out
+}
+
 /// The orders join the goods the fund buys week by week, at the week's price.
 pub fn order(econ: &mut Economy, list: &[Upkeep]) {
     for u in list {

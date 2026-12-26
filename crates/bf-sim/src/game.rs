@@ -2900,6 +2900,11 @@ pub struct Switches {
     /// money changes method when the other one loses clearly less. Off: only when the other one
     /// earns.
     pub switch_by_real_loss: bool,
+    /// `econ::yearly::unsold` (docs/trades-1925.pt-BR.md, "Só moderniza quem vende"): a grain, maize
+    /// or rice farm changes method only where the country runs and sells at least nine tenths of
+    /// what those farms can grow, the bar a new farm already clears. A method the government
+    /// ordered is not held. Off: a farm modernizes with its harvest unsold.
+    pub staple_farms_switch_if_sold: bool,
     /// TR1 (`econ::yearly`, docs/trades-1925.pt-BR.md): a farm that weighs a machine counts as
     /// saved only the hands it pays: its peasants eat whether they work or not. Off: every hand
     /// a machine replaces counts as a wage saved.
@@ -3105,6 +3110,19 @@ pub struct Switches {
     /// never received it, no longer pays it, nor gains by their loss. Off: the fund loses each
     /// week what those firms earn, and gains what they lose.
     pub state_firm_profit_once: bool,
+    /// MT1 a (`economy::UpkeepRules::spare_ceiling_loose`, docs/economy.pt-BR.md, "A manutenção
+    /// como reposição"): households spend what is left of their income after saving, whatever
+    /// multiple of their needs it reaches. Off: what is above `spare_ceiling` times the upper
+    /// needs goes to the investment fund.
+    pub households_spend_spare: bool,
+    /// MT1 b (`econ::last_plant::mend`, same section): the fund pays by month for what the
+    /// private plants wear out, before any new work, and buys no general upkeep. Off: it spends
+    /// 3 % of itself a week on upkeep that mends no plant, and the plants wear out in January.
+    pub upkeep_replaces_wear: bool,
+    /// CZ1 (`research::UnderSwitch`, same document, "A obra mecanizada e a técnica"): mechanized
+    /// construction waits for the technology that lists it. Off: any builder may take it up from
+    /// 1925 on.
+    pub mechanized_works_by_technology: bool,
     /// Each lever of the player's country is the player's, its folder's or the law's
     /// (`delegation`, `docs/delegation.pt-BR.md`). So far money and trade: an autonomous central
     /// bank sets its own rate, and the government's stays aside until the bank answers to the
@@ -3664,6 +3682,9 @@ impl Switches {
         "farm_productivity_seed",
         "basics_by_own_goods",
         "state_firm_profit_once",
+        "households_spend_spare",
+        "upkeep_replaces_wear",
+        "mechanized_works_by_technology",
         "fear_keeps_money",
         "fertility_before_fall",
         "fertility_custom",
@@ -3777,6 +3798,7 @@ impl Switches {
         "small_market_wage_floor",
         "split_nontradeables",
         "split_state_buyers",
+        "staple_farms_switch_if_sold",
         "state_industry",
         "supply_path",
         "switch_by_level",
@@ -3912,6 +3934,9 @@ impl Switches {
             "fallout_deaths" => self.fallout_deaths = true,
             "basics_by_own_goods" => self.basics_by_own_goods = true,
             "state_firm_profit_once" => self.state_firm_profit_once = true,
+            "households_spend_spare" => self.households_spend_spare = true,
+            "upkeep_replaces_wear" => self.upkeep_replaces_wear = true,
+            "mechanized_works_by_technology" => self.mechanized_works_by_technology = true,
             "fear_keeps_money" => self.fear_keeps_money = true,
             "fertility_before_fall" => self.fertility_before_fall = true,
             "fertility_custom" => self.fertility_custom = true,
@@ -3977,6 +4002,7 @@ impl Switches {
             "shop_staff_by_census" => self.shop_staff_by_census = true,
             "switch_by_level" => self.switch_by_level = true,
             "switch_by_real_loss" => self.switch_by_real_loss = true,
+            "staple_farms_switch_if_sold" => self.staple_farms_switch_if_sold = true,
             "family_hours_unpaid" => self.family_hours_unpaid = true,
             "tractor_cost_by_source" => self.tractor_cost_by_source = true,
             "tractor_harvest_by_source" => self.tractor_harvest_by_source = true,
@@ -4431,6 +4457,7 @@ pub fn schedule_with_diag(
         s.add(crate::econ::monthly::Investment {
             family_hours: switches.family_hours_unpaid && switches.new_level_family_hours,
             put_back: switches.farm_levels_put_back,
+            hand_farms: switches.hand_farms_last,
             by_level: switches.switch_by_level,
             tractor: switches.tractor_pace_by_gain,
             cat: Arc::clone(&cat),
@@ -4510,6 +4537,7 @@ pub fn schedule_with_diag(
                     tractor: switches.tractor_pace_by_gain,
                     family_hours: switches.family_hours_unpaid,
                     real_loss: switches.switch_by_real_loss,
+                    if_sold: switches.staple_farms_switch_if_sold,
                 },
             });
         }
@@ -4533,6 +4561,7 @@ pub fn schedule_with_diag(
             tractor: switches.tractor_pace_by_gain,
             family_hours: switches.family_hours_unpaid,
             real_loss: switches.switch_by_real_loss,
+            if_sold: switches.staple_farms_switch_if_sold,
             taxes_climb_back: switches.taxes_climb_back,
             taxes_come_down: switches.taxes_come_down,
             hand_farms: switches.hand_farms_last,

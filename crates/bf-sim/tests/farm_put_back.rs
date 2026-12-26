@@ -43,6 +43,7 @@ fn left_after_ten_years(kind: &str, method: u8, on: bool) -> i64 {
         bank_borders: None,
         family_hours: false,
         real_loss: false,
+        if_sold: false,
         cat: Arc::clone(&d.catalogue),
         tree: None,
         wage_floor: false,
