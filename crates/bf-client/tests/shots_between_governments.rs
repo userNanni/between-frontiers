@@ -31,7 +31,7 @@ fn payments_between_governments() {
         "A outros governos",
         "De outros governos",
         "Moeda e dívida",
-        "Fora do total: a outros governos",
+        "À parte: a outros governos",
         "Dívidas entre governos",
     ];
     let en = [
@@ -39,7 +39,7 @@ fn payments_between_governments() {
         "To other governments",
         "From other governments",
         "Money and debt",
-        "Outside the total: to other governments",
+        "Apart: to other governments",
         "Debts between governments",
     ];
     for (tag, locale, words) in [
@@ -64,7 +64,12 @@ fn payments_between_governments() {
         shot(&mut h, "governments", &format!("340-budget-{name}"));
         h.get_by_label(words[3]).click();
         settle(&mut h);
-        assert!(h.query_by_label_contains(words[4]).is_some(), "{name}");
+        // France owes nothing by treaty here, so the line is only Germany's.
+        assert_eq!(
+            h.query_by_label_contains(words[4]).is_some(),
+            tag == "GER",
+            "{name}"
+        );
         shot(&mut h, "governments", &format!("341-money-{name}"));
         h.get_by_label(words[5]).click();
         settle(&mut h);

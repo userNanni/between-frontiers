@@ -188,7 +188,7 @@ gov-tip-debt-fx =
 gov-debt-total = Total
 gov-debt-total-value = { $amount } · { $gdp } of GDP
 gov-tip-debt-total = The four holders against last year's GDP ({ $gdp_value }) = { $gdp }.
-gov-debt-governments = Outside the total: to other governments
+gov-debt-governments = Apart: to other governments
 gov-debt-governments-tip = Reparations and war debts, made by treaty. They are not bonds: the treasury pays the agreed instalment, and the balance is not part of the public debt. The creditors are in Debts between governments.
 gov-interest = Interest
 gov-interest-paid = Interest paid per year
