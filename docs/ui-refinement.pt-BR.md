@@ -443,6 +443,8 @@ rolagem fica onde estava.
     orçamento de hoje paga.
   - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, em
     vez da escala pelos meses: quanto a meta muda, o custo e o tamanho em cinco janeiros.
+    Quando o orçamento de hoje paga menos que esse tamanho, a frase diz quantos homens ele paga e
+    dá o tamanho em cinco janeiros como o que seria sem o teto.
   - Com `peace_refill_by_class`, uma linha diz quanto da entrada sobra depois de repor a turma
     que sai. A nota de dissolver diz que o exército volta aos poucos, não num janeiro.
   - Na tela de leis, cada lei do serviço militar diz a meta do exército de terra em paz, e a
@@ -451,7 +453,6 @@ rolagem fica onde estava.
     de hoje. Não há número de janeiros até a meta: com a 3b, cada janeiro soma menos que o
     anterior. Quando o orçamento paga menos, uma linha diz quantos homens ele paga.
 - **Falta:**
-  - o tamanho em cinco janeiros do diálogo do serviço não desconta o teto do orçamento;
   - um gráfico do tamanho de paz por ano, com o alvo da lei.
 
 ### Faixa morta e puxão do contágio (confiança, print 260)

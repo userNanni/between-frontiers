@@ -1241,7 +1241,7 @@ pub fn read(
         rows,
         programme: None,
         umbrella: None,
-        service: service_view(world, cat, military, peace, politics, ci, wage_floor),
+        service: service_view(world, cat, military, peace, politics, ci, wage_floor, date),
         by_class: by_class_line(world, military, peace, politics, ci).map(|mut b| {
             // OB1 A caps what the class gives (`budget_target` after `by_class`).
             if let Some(cap) = budget_line(world, military, peace, politics, ci, date) {
@@ -1315,6 +1315,8 @@ pub struct ServiceByClass {
     pub target: i64,
     /// Months, the law's target at them and the size after [`JANUARIES`].
     pub choices: Vec<(u16, i64, i64)>,
+    /// OB1 A: the men this week's budget pays; `None` off.
+    pub paid: Option<i64>,
 }
 
 /// 1a: a choice of months against the ones in effect.
@@ -1324,8 +1326,10 @@ pub struct ServiceChange {
     pub men: i64,
     pub cost: f64,
     pub here: i64,
-    /// The size after [`JANUARIES`].
+    /// The size after [`JANUARIES`], before the budget's cap.
     pub later: i64,
+    /// OB1 A: the men this week's budget pays, when they are fewer than `later`.
+    pub paid: Option<i64>,
 }
 
 /// 1a on screen (`bf_sim::war::by_class_reading`): the land men of the army in peace, the target
@@ -1479,6 +1483,7 @@ impl ServiceView {
             cost: men as f64 * self.cost_per_man,
             here: c.here,
             later,
+            paid: c.paid.filter(|&p| p < later),
         })
     }
 }
@@ -1520,6 +1525,7 @@ fn service_by_class(
     politics: Option<&bf_sim::politics::Politics>,
     ci: usize,
     rule: &bf_sim::war::reserve::ReserveRule,
+    date: Date,
 ) -> Option<ServiceByClass> {
     let law = conscription(world, politics, ci);
     let at =
@@ -1532,10 +1538,12 @@ fn service_by_class(
         here: now.here,
         target: now.target,
         choices: choices.collect(),
+        paid: budget_line(world, military, peace, politics, ci, date).map(|b| b.afford),
     })
 }
 
 /// The service and reserve of country `ci`; `None` with the switch off or without a reserve.
+#[allow(clippy::too_many_arguments)]
 pub fn service_view(
     world: &GameWorld,
     cat: &Catalogue,
@@ -1544,6 +1552,7 @@ pub fn service_view(
     politics: Option<&bf_sim::politics::Politics>,
     ci: usize,
     wage_floor: bool,
+    date: Date,
 ) -> Option<ServiceView> {
     let rule = peace.reserve_cohorts.as_ref()?;
     let r = world.war.reserve.of(ci as u16)?;
@@ -1584,7 +1593,7 @@ pub fn service_view(
             .collect(),
         reserve: c.reserve,
         mobilizable: held + called + c.reserve as i64,
-        by_class: service_by_class(world, military, peace, politics, ci, rule),
+        by_class: service_by_class(world, military, peace, politics, ci, rule, date),
     })
 }
 
@@ -1966,11 +1975,15 @@ mod tests {
                 (12, 100_000, 100_000),
                 (24, 140_000, 131_000),
             ],
+            paid: Some(110_000),
         });
         let read = |s: &ServiceView, m| s.by_class_change(m).map(|c| (c.men, c.cost, c.later));
         assert_eq!(read(&s, 24), Some((40_000, 80_000.0, 131_000)));
         assert_eq!(read(&s, 6), Some((-20_000, -40_000.0, 80_000)));
         assert_eq!(read(&s, 12), Some((0, 0.0, 100_000)));
+        let paid = |m| s.by_class_change(m).expect("a change").paid;
+        assert_eq!(paid(24), Some(110_000), "the budget pays fewer than that");
+        assert_eq!(paid(6), None, "and all of the smaller army");
         assert_eq!(
             read(&s, 18),
             None,
