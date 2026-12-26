@@ -743,15 +743,27 @@ fn confidence_levels(
     }
     // With the dead band: what of the month's losses the confidence counted.
     if let (Some(band), Some(n)) = (c.deadband, c.counted()) {
+        // The counted part beside the whole loss, where the band held some of it.
+        let of = |k: usize| {
+            if n[k] == c.loss[k] {
+                signed(n[k])
+            } else {
+                let args = [
+                    ("counted", arg(signed(n[k]))),
+                    ("loss", arg(signed(c.loss[k]))),
+                ];
+                i18n.tr_args("conf-deadband-of", &args)
+            }
+        };
         bf_ui_kit::small(
             ui,
             &i18n.tr_args(
                 "conf-deadband",
                 &[
                     ("band", arg(p(f64::from(band) / 10.0, 1))),
-                    ("investors", arg(signed(n[0]))),
-                    ("banks", arg(signed(n[1]))),
-                    ("households", arg(signed(n[2]))),
+                    ("investors", arg(of(0))),
+                    ("banks", arg(of(1))),
+                    ("households", arg(of(2))),
                 ],
             ),
         );
@@ -769,6 +781,7 @@ fn confidence_levels(
         }),
     );
     Account::new(&label, &value, &tip).show(ui);
+    contagion_sources(ui, i18n, c);
     let value = c.last_crisis.to_string();
     let (label, tip) = (i18n.tr("conf-last-crisis"), i18n.tr("conf-tip-last-crisis"));
     Account::new(&label, &value, &tip).show(ui);
@@ -792,6 +805,37 @@ fn confidence_levels(
     let (label, tip) = (i18n.tr("conf-lender"), i18n.tr("conf-tip-lender"));
     Account::new(&label, &value, &tip).show(ui);
     open
+}
+
+/// Sources of the contagion the tab names.
+const SOURCES_SHOWN: usize = 3;
+
+/// Whose panic the next month takes from the investors, the heaviest first.
+fn contagion_sources(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
+    let named: Vec<String> = c
+        .sources
+        .iter()
+        .take(SOURCES_SHOWN)
+        .map(|s| {
+            let points = arg(format!("−{}", i18n.decimal(s.points.abs(), 1)));
+            match &s.tag {
+                Some(tag) => {
+                    let key = if s.debtor {
+                        "conf-contagion-debtor"
+                    } else {
+                        "conf-contagion-creditor"
+                    };
+                    let country = arg(crate::text::country_name(i18n, tag));
+                    i18n.tr_args(key, &[("country", country), ("points", points)])
+                }
+                None => i18n.tr_args("conf-contagion-world", &[("points", points)]),
+            }
+        })
+        .collect();
+    if !named.is_empty() {
+        let args = [("sources", arg(named.join(" · ")))];
+        bf_ui_kit::small(ui, &i18n.tr_args("conf-contagion-from", &args));
+    }
 }
 
 fn confidence_effects(ui: &mut Ui, i18n: &I18n, c: &ConfidenceView) {
