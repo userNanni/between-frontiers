@@ -560,7 +560,9 @@ pub fn at_foot(screen: Rect, size: Vec2, panels: &[Rect]) -> Rect {
     for bottom in feet {
         let (mut left, mut right) = (area.left(), area.right());
         for r in panels {
-            if r.bottom() <= bottom - size.y || r.top() >= bottom {
+            // Clear with the gap between them, give or take the rounding.
+            let near = GAP - 0.5;
+            if r.bottom() + near <= bottom - size.y || r.top() - near >= bottom {
                 continue;
             }
             if r.center().x <= middle + 1.0 {
@@ -861,6 +863,13 @@ mod tests {
         let wide = screen(1920.0, 1080.0);
         let bar = at_foot(wide, vec2(572.0, 50.0), &[]);
         assert_eq!(at_foot(wide, size, &[bar]).min, pos2(1258.0, 868.0));
+        // Too close under a bar for the gap: over it.
+        let bar = Rect::from_min_max(pos2(694.0, 406.0), pos2(1268.0, 500.0));
+        let list = Rect::from_min_max(pos2(12.0, 142.0), pos2(312.0, 574.0));
+        assert_eq!(
+            at_foot(s, size, &[modes, list, bar]).max,
+            pos2(1268.0, 394.0)
+        );
         // No room anywhere: at the foot, in the middle.
         let wall = Rect::from_min_max(pos2(12.0, 0.0), pos2(1268.0, 720.0));
         assert_eq!(

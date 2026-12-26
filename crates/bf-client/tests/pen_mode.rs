@@ -202,8 +202,8 @@ fn the_route_panel_keeps_clear() {
             if !route.contains_rect(last) {
                 failures.push(format!("{case}: {last:?} out of {route:?}"));
             }
-            // The smallest screen has no room for all four.
-            if hh < 600.0 && modes && drawing {
+            // The two smallest screens have no room for all of them.
+            if w < 1100.0 && modes && drawing {
                 continue;
             }
             // The drawing button is the corner of the map mode picker.

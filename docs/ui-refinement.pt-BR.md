@@ -784,5 +784,5 @@ Itens ainda abertos da lista mantida desde 2026-11-19:
 - **Feito. Painel da rota no pé da tela.** Na lente do mar, o painel da rota fica ao lado da barra da caneta e dos
   painéis do HUD; sem largura ao lado deles, sobe para cima do que está no caminho, à direita, fora do meio do mapa
   (`hud::at_foot`, a mesma conta da barra da caneta). Com o mapa inteiro à vista ele continua sobre a mesa, como os
-  outros painéis do HUD (prints 511, 515 e 516). Em 960×540, com o painel de modos aberto e a caneta ligada, não há
-  lugar livre, e ele fica sobre os outros.
+  outros painéis do HUD (prints 511, 515 e 516). Em 960×540 e 1024×768, com o painel de
+  modos aberto e a caneta ligada, não há lugar livre, e ele fica sobre os outros.
