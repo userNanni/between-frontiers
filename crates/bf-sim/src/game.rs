@@ -3523,6 +3523,11 @@ pub struct Switches {
     /// reads to call third parties, and what a breach is recorded against. Off: only the
     /// agreements signed in play are kept.
     pub treaties_in_force: bool,
+    /// The agreements of 1925 end on the date already fixed or promised when the game starts
+    /// (`diplomacy::Treaty::term_end`, docs/treaties.pt-BR.md, "O prazo previsto"), and an
+    /// agreement whose every clause passed its end leaves the list. Needs `treaties_in_force`.
+    /// Off: they last until someone denounces them.
+    pub treaty_terms: bool,
     /// NU1, the umbrella by the war's direction (`war::balance`, docs/war.pt-BR.md, "O
     /// guarda-chuva e a direção da guerra"): in the war a country declares, or the crisis where
     /// it demands, the bomb of an ally that only defends it does not count in the balance; only
@@ -3812,6 +3817,7 @@ impl Switches {
         "trade_by_pair",
         "trade_gross",
         "treaties_in_force",
+        "treaty_terms",
         "umbrella_direction",
         "unemployment_law_apart",
         "union_services",
@@ -4051,6 +4057,7 @@ impl Switches {
             "trade_by_pair" => self.trade_by_pair = true,
             "trade_gross" => self.trade_gross = true,
             "treaties_in_force" => self.treaties_in_force = true,
+            "treaty_terms" => self.treaty_terms = true,
             "umbrella_direction" => self.umbrella_direction = true,
             "union_services" => self.union_services = true,
             "war" => self.war = true,
@@ -4583,10 +4590,11 @@ pub fn schedule_with_diag(
                     end_years,
                 });
             }
-            if switches.clause_tests || switches.reputation {
+            if switches.clause_tests || switches.reputation || switches.treaty_terms {
                 s.add(crate::treaty_system::TreatyMonth {
                     setup,
                     tests: switches.clause_tests,
+                    terms: switches.treaty_terms,
                 });
             }
         }

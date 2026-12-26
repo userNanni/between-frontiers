@@ -113,6 +113,10 @@ pub struct Treaty {
     /// End: expiry, denunciation or replacement. `None` when it outlives what this file records.
     #[serde(default)]
     pub until: Option<String>,
+    /// The end already fixed or promised on the start date, with its evidence in `source`; not
+    /// what history decided later (`until`). Read with `game::Switches::treaty_terms`.
+    #[serde(default)]
+    pub term_end: Option<String>,
     /// Organization of kind [`OrganizationKind::Alliance`] the treaty belongs to.
     #[serde(default)]
     pub bloc: Option<String>,
@@ -432,6 +436,7 @@ impl DiplomacyFile {
                 ));
             }
             check_period(&at, &t.in_force, t.until.as_deref(), &mut err);
+            check_period(&at, &t.in_force, t.term_end.as_deref(), &mut err);
             let parties: BTreeSet<&str> = t.parties.iter().map(String::as_str).collect();
             if parties.len() != t.parties.len() {
                 err(format!("{at}: a party is listed twice"));

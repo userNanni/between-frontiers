@@ -42,6 +42,8 @@ pub struct Month {
     pub new_regimes: Vec<String>,
     /// Agreements whose term ran out end this year (January only).
     pub expire: Option<i32>,
+    /// Agreements whose every clause passed its end (`Switches::treaty_terms`).
+    pub lapsed: Vec<u32>,
     /// (from, to, amount): payments between treasuries, market indices, reference units.
     pub payments: Vec<(u16, u16, Fixed)>,
     /// (agreement, clause, by, value): payments a treasury could not make.
@@ -52,6 +54,8 @@ pub struct TreatyMonth {
     pub setup: std::sync::Arc<TreatySetup>,
     /// `Switches::clause_tests`: tribute and terms. Without it only the reputation runs.
     pub tests: bool,
+    /// `Switches::treaty_terms`: an agreement ends once every clause of it passed its end.
+    pub terms: bool,
 }
 
 /// The month of the agreements on `date`, read from the world (the compute half of the system).
@@ -164,6 +168,9 @@ pub fn apply_month(world: &mut GameWorld, m: Month, date: laplace_schelling::Dat
     if let Some(year) = m.expire {
         world.treaties.expire(year);
     }
+    for id in m.lapsed {
+        world.treaties.end(id, date.year);
+    }
     if let Some(d) = m.decay {
         world.treaties.decay_reputation(d);
     }
@@ -194,7 +201,11 @@ impl System<GameWorld> for TreatyMonth {
         if world.treaties.agreements.is_empty() && world.treaties.reputation.is_empty() {
             return Month::default();
         }
-        month(world, &self.setup, self.tests, ctx.date)
+        let mut m = month(world, &self.setup, self.tests, ctx.date);
+        if self.terms {
+            m.lapsed = world.treaties.lapsed(&ctx.date.to_string());
+        }
+        m
     }
 
     fn apply(&self, ctx: &TickCtx, changes: Month, world: &mut GameWorld) {

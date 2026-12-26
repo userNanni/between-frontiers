@@ -913,6 +913,10 @@ const SWITCHES: &[(&str, &str)] = &[
         "Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada.",
     ),
     (
+        "treaty_terms",
+        "Os acordos de 1925 acabam na data que já estava marcada ou prometida quando o jogo começa: as ocupações da Nicarágua e do Ruhr em 1925, a da Renânia e a união aduaneira do Sarre em 1935. O fim que a história só decidiu depois não entra. Precisa de `treaties_in_force`. Desligada, eles duram até alguém os denunciar.",
+    ),
+    (
         "umbrella_direction",
         "Na guerra que o país declara, ou na crise em que exige, a bomba do aliado que só o defende não conta no equilíbrio; contam os aliados que entram no ataque. O guarda-chuva vale para quem é atacado.",
     ),

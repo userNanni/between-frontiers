@@ -229,6 +229,7 @@ Cada regra nova entra desligada, com o jogo igual ao de antes; ligar é outra de
 | `trade_by_pair` | ligada | Cada comprador escolhe de quem compra pelo custo de chegada. |
 | `trade_gross` | ligada | Cada país compra de fora uma parte do que também produz, não só o que falta. |
 | `treaties_in_force` | ligada | Os tratados de 1925 valem como acordos: chamam aliados para as crises e a quebra fica registrada. |
+| `treaty_terms` | desligada | Os acordos de 1925 acabam na data que já estava marcada ou prometida quando o jogo começa: as ocupações da Nicarágua e do Ruhr em 1925, a da Renânia e a união aduaneira do Sarre em 1935. O fim que a história só decidiu depois não entra. Precisa de `treaties_in_force`. Desligada, eles duram até alguém os denunciar. |
 | `umbrella_direction` | desligada | Na guerra que o país declara, ou na crise em que exige, a bomba do aliado que só o defende não conta no equilíbrio; contam os aliados que entram no ataque. O guarda-chuva vale para quem é atacado. |
 | `unemployment_law_apart` | desligada | O seguro-desemprego vira um grupo de leis próprio, separado da previdência, que fica só com a aposentadoria. Cada país começa com a lei que tinha em 1925, e um movimento próprio pede o seguro obrigatório. O auxílio ainda não é pago a ninguém: por enquanto só a política muda. |
 | `union_services` | desligada | Em uma união aduaneira, serviços e finanças também se negociam entre os países. |
