@@ -58,6 +58,8 @@ pub struct Response {
     pub open_war: bool,
     /// Opens the government on the forces tab.
     pub open_forces: bool,
+    /// Opens the government on the money tab.
+    pub open_money: bool,
     /// Opens the journal on the historical track.
     pub open_history: bool,
 }
@@ -151,6 +153,8 @@ pub fn show(ui: &mut Ui, rect: Rect, src: Sources<'_>, fold: &mut Fold) -> Respo
             folder_offers(ui, &src, &mut out);
 
             partner_left(ui, &src, &mut out);
+            crowd(ui, &src, &mut out);
+            characters(ui, &src, &mut out);
             // The sections the player keeps, in their order.
             for section in src.sections {
                 match *section {
@@ -879,6 +883,55 @@ fn against_us(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
     }
 }
 
+/// H7: a notice for every historical character who appeared or died in the last twelve months, the
+/// player's first, which opens the historical track.
+fn characters(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    use crate::characters_view::CharacterRole;
+    let Some(h) = src.snap.history.as_deref() else {
+        return;
+    };
+    let i18n = src.i18n;
+    for c in &h.characters {
+        let Some((_, died)) = c.news(h.month) else {
+            continue;
+        };
+        let title = i18n.tr_args(
+            if died {
+                "outliner-character-died"
+            } else {
+                "outliner-character-appeared"
+            },
+            &[("name", Arg::String(c.name.clone()))],
+        );
+        let country = crate::text::country_name(i18n, &c.tag);
+        // Short, so that the name of what it leads is not cut.
+        let led = |key: &str, name: String| i18n.tr_args(key, &[("name", Arg::String(name))]);
+        let role = match &c.role {
+            CharacterRole::Agitator(m) => led(
+                "outliner-character-movement",
+                i18n.tr(&format!("movement-{m}")),
+            ),
+            CharacterRole::GroupLeader(g) => {
+                led("outliner-character-group", i18n.tr(&format!("ig-{g}")))
+            }
+            CharacterRole::HeadOfGovernment => i18n.tr("history-character-head"),
+        };
+        let line = i18n.tr_args(
+            "outliner-character-line",
+            &[
+                ("country", Arg::String(country)),
+                ("role", Arg::String(role)),
+            ],
+        );
+        let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Neutral));
+        let id = format!("outliner.character.{}", c.wikidata);
+        let typed = keys::item(ui, 'Z', id, "H", resp.rect);
+        if resp.clicked() || typed {
+            out.open_history = true;
+        }
+    }
+}
+
 /// FN16: a warning above the sections for every pact a country left with the player's in the
 /// last twelve months, which opens the agreements screen. Only with `ai_denounce` (the view
 /// reads the exits only then).
@@ -908,6 +961,35 @@ fn partner_left(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
         if resp.clicked() || typed {
             out.open_journal = Some(Some(super::journal::AGREEMENTS.to_owned()));
         }
+    }
+}
+
+/// ET4: the news of the first crash of the world's largest exchange, a crowd before a building,
+/// for a year. Colour only: its click opens the money tab, where the chart of the shares is. Only
+/// with `share_market` and `market_mood` (the view reads the chart only then).
+fn crowd(ui: &mut Ui, src: &Sources<'_>, out: &mut Response) {
+    let mood = src.snap.government.as_deref().and_then(|g| g.mood.as_ref());
+    let Some((v, tag)) = mood.and_then(|v| Some((v, v.crowd.as_deref()?))) else {
+        return;
+    };
+    let i18n = src.i18n;
+    let title = i18n.tr("outliner-crowd");
+    let line = i18n.tr("outliner-crowd-line");
+    let fall = crate::text::pct_text(i18n, i18n.decimal(v.crash as f64, 0));
+    let cause = [
+        ("country", Arg::String(crate::text::country_name(i18n, tag))),
+        ("fall", Arg::String(fall)),
+    ];
+    let tip = format!(
+        "{}\n{}",
+        i18n.tr("outliner-crowd-tip"),
+        i18n.tr_args("outliner-crowd-cause", &cause)
+    );
+    let resp = notice(ui, &title, &line, tone_color(crate::journal::Tone::Neutral))
+        .on_hover_text(bf_ui_kit::tooltip_text(&tip));
+    let typed = keys::item(ui, 'Z', "outliner.crowd".into(), "N", resp.rect);
+    if resp.clicked() || typed {
+        out.open_money = true;
     }
 }
 

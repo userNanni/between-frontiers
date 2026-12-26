@@ -28,6 +28,9 @@ impl MoodAt {
     }
 }
 
+/// Months the news of a crash stays in the overview.
+const NEWS_MONTHS: i32 = 12;
+
 /// One country's chart, the oldest point first and never empty.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MoodSeries {
@@ -54,6 +57,15 @@ impl MoodSeries {
         }
     }
 
+    /// Whether the chart's first crash completed in the last [`NEWS_MONTHS`]. A later crash is not
+    /// the first, so its news comes once a campaign (the chart is saved with the world; ten years
+    /// on it keeps only the Decembers, and a crash that recovered between two of them is lost).
+    fn first_crash_is_news(&self) -> bool {
+        self.crises
+            .first()
+            .is_some_and(|at| self.last().at - at < NEWS_MONTHS)
+    }
+
     /// The first month kept one by one; the points before it are one a year.
     pub fn monthly_from(&self) -> i32 {
         let n = self.points.len();
@@ -71,6 +83,10 @@ pub struct MoodView {
     pub crash: i64,
     pub home: MoodSeries,
     pub others: Vec<MoodSeries>,
+    /// The country of the largest exchange (the largest economy) in the year of its first crash:
+    /// the overview tells of the crowd before a building. News only; nothing in the simulation
+    /// knows of it.
+    pub crowd: Option<String>,
 }
 
 /// The months in which the price completed a fall of `crash` per cent from its last top, one for
@@ -126,10 +142,14 @@ fn series(world: &GameWorld, ci: usize, crash: i64) -> Option<MoodSeries> {
 pub fn read(world: &GameWorld, ci: usize, rule: Option<&ShareRule>) -> Option<MoodView> {
     let crash = rule?.crash / 10;
     let home = series(world, ci, crash)?;
-    let mut order: Vec<usize> = (0..world.countries.len().min(world.econ.markets.len()))
-        .filter(|&i| i != ci)
-        .collect();
+    let mut order: Vec<usize> = (0..world.countries.len().min(world.econ.markets.len())).collect();
     order.sort_by_key(|&i| std::cmp::Reverse(world.econ.markets[i].gdp_last_year));
+    let crowd = order
+        .first()
+        .and_then(|&i| series(world, i, crash))
+        .filter(MoodSeries::first_crash_is_news)
+        .map(|s| s.tag);
+    order.retain(|&i| i != ci);
     let others = order
         .into_iter()
         .filter_map(|i| series(world, i, crash))
@@ -139,6 +159,7 @@ pub fn read(world: &GameWorld, ci: usize, rule: Option<&ShareRule>) -> Option<Mo
         crash,
         home,
         others,
+        crowd,
     })
 }
 
@@ -166,6 +187,25 @@ mod tests {
         // A small rise does not end it; one of a fifth does, and the next fall is another.
         let p = at(&[(0, 200), (1, 100), (2, 110), (3, 50), (4, 90), (5, 54)]);
         assert_eq!(crises(&p, 40), [1, 5]);
+    }
+
+    #[test]
+    fn the_first_crash_is_news_for_a_year() {
+        let news = |months: &[(i32, u16)]| {
+            let points = at(months);
+            MoodSeries {
+                tag: "USA".into(),
+                crises: crises(&points, 40),
+                points,
+            }
+            .first_crash_is_news()
+        };
+        assert!(!news(&[(0, 200), (1, 121)]));
+        assert!(news(&[(0, 200), (1, 120)]));
+        assert!(news(&[(0, 200), (1, 120), (12, 130)]));
+        assert!(!news(&[(0, 200), (1, 120), (13, 130)]));
+        // The second crash is no news.
+        assert!(!news(&[(0, 200), (1, 100), (20, 200), (21, 100)]));
     }
 
     #[test]

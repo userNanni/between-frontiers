@@ -133,15 +133,36 @@ fn leader_push() {
     led.pressure = 260;
     let user = std::env::temp_dir().join(format!("bf-shots-leader-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&user);
-    for (locale, size, name) in [
-        ("pt-BR", egui::vec2(1600.0, 900.0), "pt"),
-        ("en", egui::vec2(1280.0, 720.0), "en-1280"),
+    for (locale, size, name, news) in [
+        (
+            "pt-BR",
+            egui::vec2(1600.0, 900.0),
+            "pt",
+            "Surgiu Adolf Hitler",
+        ),
+        (
+            "en",
+            egui::vec2(1280.0, 720.0),
+            "en-1280",
+            "Adolf Hitler appeared",
+        ),
     ] {
         let home = user.join(name);
         let save = write_campaign(&home, &s, "Líder", "GER");
         let mut h = harness(home.clone(), locale, size);
         open(&mut h, save);
         settle(&mut h);
+        // He appeared in January: the overview tells of it.
+        h.query_all(egui_kittest::kittest::by().label_contains(news))
+            .next()
+            .expect("the notice")
+            .scroll_to_me();
+        settle(&mut h);
+        shot(
+            &mut h,
+            "character_effects",
+            &format!("254b-character-news-{name}"),
+        );
         h.key_press(egui::Key::J);
         h.run_steps(4);
         h.query_all(egui_kittest::kittest::by().label_contains("Adolf Hitler ("))

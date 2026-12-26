@@ -147,3 +147,56 @@ fn the_mood_opens_and_fits() {
     let _ = std::fs::remove_dir_all(&user);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// ET4: the first crash of the largest economy's shares is told in the overview, with the way to
+/// the money tab; without a crash there is no news.
+#[test]
+fn the_crowd_is_told_of_after_the_first_crash() {
+    let env = rules_env::rules_env();
+    env.set(RULES);
+    let quiet = session(RULES);
+    let mut crash = session(RULES);
+    let w = crash.sim.world_mut();
+    let largest = (0..w.econ.markets.len())
+        .min_by_key(|&i| std::cmp::Reverse(w.econ.markets[i].gdp_last_year))
+        .expect("a market");
+    let months = &mut w.mood.markets[largest].chart.months;
+    let last = months.len() - 1;
+    (months[last - 1].price, months[last].price) = (200, 100);
+    let mut failures = Vec::new();
+    for (locale, news, tab) in [
+        ("pt-BR", "Multidão diante de um prédio", "Humor do mercado"),
+        ("en", "Crowd before a building", "Mood of the share"),
+    ] {
+        let has = |h: &egui_kittest::Harness<'static, bf_client::App>, part: &str| {
+            nodes(h).iter().any(|n| n.label.contains(part))
+        };
+        let (mut h, user) = open(&quiet, locale);
+        h.key_press(egui::Key::Escape);
+        h.run_steps(6);
+        if has(&h, news) {
+            failures.push(format!("{locale}: news without a crash"));
+        }
+        drop(h);
+        let (mut h, _) = open(&crash, locale);
+        h.key_press(egui::Key::Escape);
+        h.run_steps(6);
+        for (w, hh) in SIZES {
+            h.set_size(egui::vec2(w, hh));
+            h.run_steps(4);
+            let case = format!("{locale} {w}×{hh} crowd");
+            failures.extend(check(&h, &case));
+            failures.extend(no_overlapping_text(&h, &case));
+        }
+        h.set_size(egui::vec2(1600.0, 900.0));
+        h.run_steps(4);
+        if !click(&mut h, news) {
+            failures.push(format!("{locale}: no news after the crash"));
+        } else if !has(&h, tab) {
+            failures.push(format!("{locale}: the click does not open the money tab"));
+        }
+        drop(h);
+        let _ = std::fs::remove_dir_all(&user);
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

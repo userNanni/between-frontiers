@@ -10,6 +10,45 @@ fn f(x: Fixed) -> f64 {
     x.to_f64_lossy()
 }
 
+/// What a country's past takings of foreign plants still cost it: the premium the month adds to
+/// the return a foreign fund asks here (`foreign_capital::expropriation_premium`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PastTakings {
+    /// The premium today, in return a year.
+    pub premium: f64,
+    /// The latest year of taking, and the share of the country's foreign capital taken in it.
+    pub year: i32,
+    pub share: f64,
+    /// Years for the memory of each taking to halve.
+    pub half_life: i64,
+}
+
+/// The takings of country `ci` seen from `year`; `None` when none weighs any more.
+fn past_takings(
+    all: &[bf_sim::foreign_stakes::Expropriation],
+    ci: usize,
+    year: i32,
+) -> Option<PastTakings> {
+    use bf_sim::foreign_capital::{EXPROPRIATION_HALF_LIFE, Expropriation, expropriation_premium};
+    let here = || all.iter().filter(|e| usize::from(e.host) == ci);
+    let last = here().map(|e| e.year).max()?;
+    // As the month counts them (`econ::monthly`).
+    let past: Vec<Expropriation> = here()
+        .map(|e| Expropriation {
+            years_ago: i64::from(year - e.year),
+            share: e.share,
+        })
+        .collect();
+    let premium = expropriation_premium(&past);
+    (premium > Fixed::ZERO).then(|| PastTakings {
+        premium: f(premium),
+        year: last,
+        // One record per owner the plants were taken from.
+        share: here().filter(|e| e.year == last).map(|e| f(e.share)).sum(),
+        half_life: EXPROPRIATION_HALF_LIFE,
+    })
+}
+
 /// One country's side of foreign capital.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ForeignCapitalView {
@@ -47,6 +86,9 @@ pub struct ForeignCapitalView {
     /// foreign share (`foreign_capital::host_share_premium`, the stakes the month counts), and
     /// the slope (`HOST_SHARE_PREMIUM`); `None` off.
     pub share_risk: Option<(f64, f64)>,
+    /// The premium for the plants taken in the past, added to the one above; it holds with or
+    /// without `host_share_risk`.
+    pub takings: Option<PastTakings>,
 }
 
 /// The view of country `ci` on a date of calendar year `year`; `None` without `foreign_flow`.
@@ -162,5 +204,31 @@ pub fn read(
             .capital_by_gap
             .then(|| f(bf_sim::foreign_capital::GAP_CAP)),
         share_risk,
+        takings: past_takings(&fs.expropriations, ci, year),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bf_sim::foreign_stakes::Expropriation;
+
+    /// The latest year sums its owners, the premium counts every taking of this country alone,
+    /// and it halves with the half-life.
+    #[test]
+    fn past_takings_sum_the_owners_and_fade() {
+        let e = |host: u16, year: i32, percent: i64| Expropriation {
+            host,
+            year,
+            share: Fixed::from_ratio(percent, 100),
+        };
+        let all = [e(3, 1930, 40), e(3, 1930, 20), e(5, 1931, 90)];
+        assert_eq!(past_takings(&all, 4, 1932), None);
+        let now = past_takings(&all, 3, 1930).expect("takings");
+        assert_eq!(now.year, 1930);
+        assert!((now.share - 0.6).abs() < 1e-4);
+        assert!((now.premium - 0.09).abs() < 1e-4, "{}", now.premium);
+        let later = past_takings(&all, 3, 1930 + now.half_life as i32).expect("takings");
+        assert!((later.premium - 0.045).abs() < 1e-4, "{}", later.premium);
+    }
 }
