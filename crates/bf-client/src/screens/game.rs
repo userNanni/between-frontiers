@@ -945,13 +945,32 @@ fn frame(state: &mut State, shared: &mut Shared, ui: &mut Ui, rect: Rect) -> Opt
                     camera,
                     date: &date,
                     month: snap.date.month,
+                    pointer: response.hovered_at.filter(|_| state.place_menu.is_none()),
                 })
             }
             _ => None,
         };
         let route = sea
             .as_ref()
-            .and_then(|src| super::sea_lens::show(ui, map_rect, rect, src, &mut state.sea));
+            .zip(sea_layer.as_ref())
+            .and_then(|(src, layer)| {
+                let routes = shared.trade_routes.get_or_insert_with(|| {
+                    crate::map::trade_routes::TradeRoutes::new(
+                        std::sync::Arc::clone(layer),
+                        world.map.meta.clone(),
+                        ui.ctx().clone(),
+                    )
+                });
+                routes.follow(
+                    world,
+                    &view.cities,
+                    layer,
+                    snap.trade.as_ref(),
+                    &snap.closed_trade,
+                    &date,
+                );
+                super::sea_lens::show(ui, map_rect, rect, src, &mut state.sea, routes)
+            });
         // Over all that is laid on the map, and under the player's own drawings.
         view.paint_table(ui, map_rect, map);
         if let Some(camera) = view.camera

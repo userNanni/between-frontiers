@@ -362,11 +362,7 @@ fn detail(ui: &mut Ui, cx: &mut TabContext<'_>, v: &LedgerView) {
     row(ui, "ledger-rate", pct(i18n, l.rate));
     row(ui, "ledger-annuity", money(i18n, l.annuity));
     row(ui, "ledger-years", l.years_left.to_string());
-    row(
-        ui,
-        "ledger-left",
-        money(i18n, l.annuity * f64::from(l.years_left)),
-    );
+    row(ui, "ledger-left", money(i18n, l.left_to_pay()));
     let arrears = money(i18n, l.arrears);
     bf_ui_kit::stat_row(ui, &i18n.tr("ledger-arrears"), &arrears);
     ui.horizontal(|ui| {

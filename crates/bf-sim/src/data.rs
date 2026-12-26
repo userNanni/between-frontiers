@@ -1928,8 +1928,11 @@ impl GameData {
             trade: switches.trade_by_pair.then(|| self.trade_geography()),
             duties: (switches.customs_duties && switches.trade_by_pair)
                 .then(|| Arc::new(self.duties())),
-            treaties: (switches.clause_tests || switches.reputation || switches.negotiation).then(
-                || {
+            treaties: (switches.clause_tests
+                || switches.reputation
+                || switches.negotiation
+                || switches.treaty_terms)
+                .then(|| {
                     Arc::new(crate::treaty_system::TreatySetup {
                         decay: self
                             .clauses
@@ -1974,8 +1977,7 @@ impl GameData {
                             Arc::new(c)
                         }),
                     })
-                },
-            ),
+                }),
             switches,
             fertility_1925: self
                 .fertility_1925
@@ -3009,7 +3011,7 @@ impl GameData {
         if self.switches.treaties_in_force
             && let (Some(d), Some(cat)) = (&self.diplomacy, &self.clauses)
         {
-            world.treaties.seed_1925(d, cat);
+            world.treaties.seed_1925(d, cat, self.switches.treaty_terms);
         }
         // Recognition withheld on the start date (owner's decision 4).
         if let (Some(cat), Some(rec)) = (&self.clauses, &self.recognition) {

@@ -194,7 +194,7 @@ fn pyramid_section(
     if levels.is_some() {
         level_legend(ui, i18n);
     }
-    bf_ui_kit::caption(ui, &i18n.tr("population-no-sexes"));
+    bf_ui_kit::small(ui, &i18n.tr("population-no-sexes"));
 }
 
 const LEVEL_KEYS: [&str; 5] = [
@@ -726,7 +726,7 @@ fn rates_section(ui: &mut Ui, i18n: &I18n, part: &Part, split: bool) {
         per_mille(r.migration)
     };
     bf_ui_kit::stat_row(ui, &i18n.tr("population-migration"), &net);
-    bf_ui_kit::caption(ui, &i18n.tr("population-rates-when"));
+    bf_ui_kit::small(ui, &i18n.tr("population-rates-when"));
     if let Some(v) = &part.vacancy {
         bf_ui_kit::stat_row(
             ui,
@@ -847,7 +847,7 @@ fn fertility_section(ui: &mut Ui, i18n: &I18n, part: &Part) {
             ),
         );
     }
-    bf_ui_kit::caption(ui, &i18n.tr("population-why-note"));
+    bf_ui_kit::small(ui, &i18n.tr("population-why-note"));
 }
 
 fn roads(ui: &mut Ui, i18n: &I18n, head: &str, note: &str, list: &[Road]) {
@@ -856,7 +856,7 @@ fn roads(ui: &mut Ui, i18n: &I18n, head: &str, note: &str, list: &[Road]) {
             .font(sans_medium(size::BODY))
             .color(color::TEXT),
     );
-    bf_ui_kit::caption(ui, &i18n.tr(note));
+    bf_ui_kit::small(ui, &i18n.tr(note));
     if list.is_empty() {
         bf_ui_kit::muted(ui, &i18n.tr("population-none"));
         return;

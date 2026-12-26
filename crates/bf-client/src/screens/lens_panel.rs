@@ -593,12 +593,15 @@ pub fn show(
         ui.set_clip_rect(area.intersect(ui.clip_rect()));
         ui.spacing_mut().item_spacing.y = space::XS;
         let top = ui.cursor().top();
-        legend(&mut ui, i18n, current, world);
-        let used = ui.min_rect().bottom() - top;
-        let used = if matches!(current, Lens::Political | Lens::Pick) {
+        let zones = view.ground && !world.live_traded.is_empty();
+        let bare = current == Lens::Pick || (current == Lens::Political && !zones);
+        if !bare {
+            legend(&mut ui, i18n, current, world);
+        }
+        let used = if bare {
             0.0
         } else {
-            used
+            ui.min_rect().bottom() - top
         };
         ui.ctx()
             .data_mut(|d| d.insert_temp(legend_id(current), used.max(0.0)));
@@ -647,7 +650,10 @@ fn ramp(ui: &mut Ui, from: [u8; 4], to: [u8; 4], low: &str, high: &str) {
 }
 
 fn legend(ui: &mut Ui, i18n: &I18n, current: Lens, world: &World) {
-    if matches!(current, Lens::Political | Lens::Pick) {
+    if current == Lens::Political {
+        // The one mark of the political map that no name on it explains.
+        let glow = bf_ui_kit::palette::map::trade_glow(255).to_array();
+        swatch(ui, glow, false, &i18n.tr("legend-trade-zone"));
         return;
     }
     if current == Lens::Sea {
@@ -795,6 +801,8 @@ fn sea_legend(ui: &mut Ui, i18n: &I18n) {
             ui.add_space(space::SM);
         }
     });
+    bf_ui_kit::caption(ui, &i18n.tr("legend-sea-trade"));
+    bf_ui_kit::small(ui, &i18n.tr("legend-sea-trade-tip"));
     bf_ui_kit::small(ui, &i18n.tr("legend-sea-route"));
 }
 

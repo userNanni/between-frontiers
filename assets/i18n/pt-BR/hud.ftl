@@ -46,11 +46,11 @@ tile-treasury = Caixa do Tesouro
 tile-treasury-tip = Dinheiro no caixa do Tesouro agora.
 tile-treasury-reserve = Reserva guardada antes de obra pública nova: { $reserve }
 tile-balance = Saldo do orçamento
-tile-balance-tip = Saldo anual estimado = (receita − despesa) da última semana × 52. A receita soma impostos, estatais e alfândega.
+tile-balance-tip = Saldo anual estimado = (receita − despesa) da última semana × 52. A receita soma impostos, estatais, alfândega e o que outros governos pagam das suas dívidas; a despesa inclui o que se paga a eles.
 tile-taxes = Impostos
 tile-taxes-tip = Impostos da última semana, num ano nesse ritmo, sobre o PIB do ano passado.
 tile-debt = Dívida pública
-tile-debt-tip = Tudo o que o Estado deve, sobre o PIB do ano passado.
+tile-debt-tip = A dívida pública em títulos e com o banco central, sobre o PIB do ano passado. O que se deve a outros governos fica à parte.
 tile-debt-total = { $amount } · { $gdp } do PIB do ano passado
 tile-debt-interest = Juros num ano
 tile-inflation = Inflação

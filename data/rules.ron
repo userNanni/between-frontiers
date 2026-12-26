@@ -858,6 +858,9 @@
     // them. On since the PR that switched it (judged by the aggregates of the band); off, only
     // the agreements signed in play are kept.
     treaties_in_force: true,
+    // The agreements of 1925 end on the date already fixed or promised when the game starts
+    // (`docs/treaties.pt-BR.md`, "O prazo previsto"). Off: they last until denounced.
+    treaty_terms: false,
     // NU1, the umbrella by the war's direction (`docs/war.pt-BR.md`, "O guarda-chuva e a direção
     // da guerra"): in the war a country declares, the bomb of an ally that only defends it does
     // not count in the balance. Off: each side counts its protectors.

@@ -1803,14 +1803,17 @@ impl TreatyState {
     /// The agreements in force of 1925 (`diplomacy.ron`, the treaties in force on the start
     /// date that have clauses), with their continuous clauses; the one-off clauses acted before
     /// the start. The parties of the strong side (`senior`) are side A; of an even treaty, all
-    /// are side A. No term: the ends written in the file are history, not a script.
+    /// are side A. The ends written in the file (`until`) are history, not a script; with `terms`
+    /// (`game::Switches::treaty_terms`) each clause takes the end already fixed on the start date
+    /// (`term_end`), if its own is not sooner.
     pub fn seed_1925(
         &mut self,
         diplomacy: &crate::diplomacy::DiplomacyFile,
         cat: &ClauseCatalogue,
+        terms: bool,
     ) {
         for t in diplomacy.treaties_on(&diplomacy.start_date) {
-            let kept: Vec<Clause> = t
+            let mut kept: Vec<Clause> = t
                 .clauses
                 .iter()
                 .filter(|c| cat.get(c.kind.key()).is_some_and(|d| !d.once))
@@ -1818,6 +1821,13 @@ impl TreatyState {
                 .collect();
             if kept.is_empty() {
                 continue;
+            }
+            if terms && let Some(end) = &t.term_end {
+                for c in &mut kept {
+                    if c.until.as_ref().is_none_or(|u| u > end) {
+                        c.until = Some(end.clone());
+                    }
+                }
             }
             let (side_a, side_b) = if t.senior.is_empty() {
                 (t.parties.clone(), Vec::new())
@@ -1851,6 +1861,21 @@ impl TreatyState {
             a.status = AgreementStatus::Ended { year };
             self.ended.push(a);
         }
+    }
+
+    /// The agreements whose every clause has passed its own end on `date` (ISO): nothing binds
+    /// the parties any more. In the order of the agreements.
+    pub fn lapsed(&self, date: &str) -> Vec<u32> {
+        self.agreements
+            .iter()
+            .filter(|a| {
+                !a.kept.is_empty()
+                    && a.kept
+                        .iter()
+                        .all(|c| c.until.as_deref().is_some_and(|u| u <= date))
+            })
+            .map(|a| a.id)
+            .collect()
     }
 
     /// Pairs of countries bound by a customs union in force on `date` (ISO): an agreement in

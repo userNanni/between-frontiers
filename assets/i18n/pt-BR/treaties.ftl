@@ -227,7 +227,7 @@ table-closed-lapsed = A proposta com { ART($country) } venceu em { $date }.
 table-closed-failed = A proposta com { ART($country) } não pôde ser cumprida ({ $date }).
 table-revise-of = Dívida: { $treaty }
 table-annuity-label = Anuidade
-table-param-grace_years = Carência
+table-param-grace = Carência
 table-renegotiate-title = Renegociar a dívida
 table-peace-title = Propor a paz
 
@@ -262,6 +262,7 @@ agreements-breaches = Quebras
 agreements-breaches-none = Nenhuma quebra que toque o país.
 agreements-breaches-only-exits = Nenhuma além das saídas ditas em Encerrados.
 agreements-breach = { $date }: { ART($by) } { V($by, "quebrou", "quebraram") } { $clause } ({ $treaty }), contra { ART($harmed) }; { $cause }; valor: { $value }.
+agreements-breach-repeated = De { $since } a { $date }, { N($times, "vez", "vezes") }: { ART($by) } { V($by, "quebrou", "quebraram") } { $clause } ({ $treaty }), contra { ART($harmed) }; { $cause }; valor da última: { $value }.
 agreements-cause-held = O país tem uma causa contra { ART($country) } (valor: { $value }).
 agreements-cause-faced = { ART($country, caps: 1) } { V($country, "tem", "têm") } uma causa contra o país (valor: { $value }).
 agreements-reputation = Reputação
