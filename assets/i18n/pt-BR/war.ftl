@@ -88,6 +88,7 @@ forces-by-class-there = Já está no tamanho da lei.
 forces-by-class-next = Próximo janeiro
 forces-by-class-next-value = { $next } ({ $change })
 forces-by-class-later = Em { $januaries } janeiros
+forces-by-class-chart = Hoje e depois de cada um dos próximos { $januaries } janeiros, com os homens em idade militar e a lei de hoje. A linha tracejada é a meta da lei.
 forces-by-class-room = Vagas para crescer por janeiro
 forces-by-class-stuck = O próximo janeiro não muda o tamanho: a turma que sai ocupa toda a entrada.
 forces-by-class-refill = A entrada de janeiro é só a parte da turma que a lei chama. As vagas para crescer são as que sobram depois de repor a turma que sai.

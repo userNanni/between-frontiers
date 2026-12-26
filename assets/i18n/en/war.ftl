@@ -88,6 +88,7 @@ forces-by-class-there = It is already at the law's size.
 forces-by-class-next = Next January
 forces-by-class-next-value = { $next } ({ $change })
 forces-by-class-later = In { $januaries } Januaries
+forces-by-class-chart = Today and after each of the next { $januaries } Januaries, with today's men of service age and law. The dashed line is the law's target.
 forces-by-class-room = Places to grow each January
 forces-by-class-stuck = Next January does not change the size: the class that leaves takes the whole intake.
 forces-by-class-refill = A January brings in only the share of the class the law takes. The places to grow are those left after replacing the class that leaves.

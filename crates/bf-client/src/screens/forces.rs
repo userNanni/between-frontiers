@@ -1327,6 +1327,18 @@ fn by_class(ui: &mut Ui, i18n: &I18n, b: &crate::forces_view::ByClassLine) {
         let januaries = Arg::Num(crate::forces_view::JANUARIES as f64);
         let label = i18n.tr_args("forces-by-class-later", &[("januaries", januaries)]);
         bf_ui_kit::stat_row(ui, &label, &i18n.int(later));
+        // Today's size stands at the January before the next one.
+        let sizes = std::iter::once(b.here).chain(b.ahead.iter().copied());
+        let points: Vec<(i32, f64)> = (b.next_year - 1..).zip(sizes.map(|x| x as f64)).collect();
+        let note = i18n.tr_args(
+            "forces-by-class-chart",
+            &[("januaries", Arg::Num(b.ahead.len() as f64))],
+        );
+        let floor = b.here as f64 * 0.05;
+        super::year_chart::Series::toward(points, b.target as f64, vec![note], floor, |v| {
+            i18n.compact(v)
+        })
+        .show(ui);
     }
     if let Some(room) = b.room {
         bf_ui_kit::stat_row(ui, &i18n.tr("forces-by-class-room"), &i18n.int(room));
