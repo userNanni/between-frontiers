@@ -439,6 +439,8 @@ rolagem fica onde estava.
 - **Tela mínima.**
   - Com `peace_army_by_class`, o resumo da aba Forças diz quantos homens em terra na metrópole
     a lei em vigor pede, o tamanho de hoje, a turma por ano e os meses de serviço.
+  - Sob "Homens em serviço", uma linha separa o total: terra na metrópole (a mesma conta da
+    turma), encomendados, colônias, reservistas chamados, marinha e aviação.
   - Diz também o tamanho que o próximo janeiro dá e, nesse passo, quantos janeiros faltam até
     o tamanho da lei.
   - No diálogo do serviço nas Agendas, o efeito de mudar os meses vem dos alvos pela turma, um

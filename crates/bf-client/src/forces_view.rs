@@ -47,6 +47,57 @@ pub struct StandardLine {
     pub modern: bool,
 }
 
+/// A part of the men in service. Each formation counts in one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum MenOf {
+    /// The land army in peace of the metropole ([`in_peace_army`]), the one a law sizes.
+    Home,
+    /// Raised by an order, on land in the metropole.
+    Raised,
+    /// On land in the colonies.
+    Colonial,
+    /// Reservists who have reported.
+    CalledUp,
+    Sea,
+    Air,
+    Strategic,
+}
+
+impl MenOf {
+    fn of(military: &Military, x: &bf_sim::war::Formation) -> Self {
+        match military.types[x.unit as usize].domain {
+            Domain::Sea => Self::Sea,
+            Domain::Air => Self::Air,
+            Domain::Strategic => Self::Strategic,
+            Domain::Land if x.called_up => Self::CalledUp,
+            Domain::Land if x.colonial => Self::Colonial,
+            Domain::Land if x.raised => Self::Raised,
+            Domain::Land => Self::Home,
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Home => "forces-men-home",
+            Self::Raised => "forces-men-raised",
+            Self::Colonial => "forces-men-colonial",
+            Self::CalledUp => "forces-men-called",
+            Self::Sea => "forces-men-sea",
+            Self::Air => "forces-men-air",
+            Self::Strategic => "forces-men-strategic",
+        }
+    }
+}
+
+/// The men in service by part ([`ForcesView::men_by`]).
+fn men_by(military: &Military, formations: &[bf_sim::war::Formation]) -> Vec<(MenOf, i64)> {
+    let mut parts = std::collections::BTreeMap::new();
+    for x in formations {
+        *parts.entry(MenOf::of(military, x)).or_insert(0) += men(military, x);
+    }
+    parts.into_iter().filter(|(_, n)| *n > 0).collect()
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ForcesView {
     pub month: (i32, u8),
@@ -54,6 +105,8 @@ pub struct ForcesView {
     pub composition: Option<CompositionView>,
     pub rows: Vec<ForceRow>,
     pub men: i64,
+    /// The parts of `men`, those with anyone, in the order of [`MenOf`].
+    pub men_by: Vec<(MenOf, i64)>,
     pub reserve: i64,
     /// Reservists who have reported.
     pub called_up: i64,
@@ -1140,6 +1193,7 @@ pub fn read(
         war: c.clone(),
         prices: m.price.iter().map(|p| f(*p)).collect(),
         men: rows.iter().map(|r| r.men).sum(),
+        men_by: men_by(military, &c.formations),
         called_up: rows.iter().filter(|r| r.called_up).map(|r| r.men).sum(),
         reserve: c.reserve as i64,
         mobilized: c.mobilized,
@@ -1627,6 +1681,7 @@ mod tests {
                 called_up: false,
                 standard: None,
             }],
+            men_by: Vec::new(),
             men: 0,
             reserve: 0,
             called_up: 0,
@@ -1708,6 +1763,31 @@ mod tests {
                 }
             ),
             "off land"
+        );
+        // The parts of the men in service: each formation in one, the army in peace's apart.
+        let sea = Formation {
+            unit: mil.unit("destroyer").expect("destroyer"),
+            ..form(true, true, false)
+        };
+        let all = [
+            form(false, false, false),
+            form(false, true, false),
+            form(true, true, false),
+            form(true, false, false),
+            form(false, false, true),
+            sea,
+        ];
+        let one = men(mil, &all[0]);
+        let ships = men(mil, &all[5]);
+        assert_eq!(
+            men_by(mil, &all),
+            [
+                (MenOf::Home, one),
+                (MenOf::Raised, one),
+                (MenOf::Colonial, 2 * one),
+                (MenOf::CalledUp, one),
+                (MenOf::Sea, ships),
+            ]
         );
     }
 

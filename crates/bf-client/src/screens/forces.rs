@@ -751,6 +751,15 @@ fn summary(ui: &mut Ui, i18n: &I18n, f: &ForcesView, gdp: f64) -> bool {
     ];
     for (key, value) in lines {
         bf_ui_kit::stat_row(ui, &i18n.tr(key), &value);
+        // The parts of the total, when it has more than one: the lines below on the army in
+        // peace are of the first alone.
+        if key == "forces-men" && f.men_by.len() > 1 {
+            let part = |(p, x): &(crate::forces_view::MenOf, i64)| {
+                format!("{} {}", i18n.tr(p.key()), n(*x))
+            };
+            let parts: Vec<String> = f.men_by.iter().map(part).collect();
+            bf_ui_kit::small(ui, &parts.join(" · "));
+        }
     }
     let state = if f.mobilized {
         i18n.tr_args(
