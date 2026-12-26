@@ -21,12 +21,14 @@ const TAG: &str = "BRA";
 type App<'a> = egui_kittest::Harness<'a, bf_client::App>;
 
 /// The places of the criterion: a name, the middle of the view and the zoom at 1280.
-const PLACES: [(&str, (f64, f64), f32); 5] = [
+const PLACES: [(&str, (f64, f64), f32); 6] = [
     ("channel", (1.5, 52.5), 4.0),
-    ("suez", (37.0, 24.0), 2.0),
+    ("suez", (33.0, 29.0), 2.0),
     ("caribbean", (-76.0, 18.0), 2.0),
     ("malacca", (104.0, 4.0), 2.5),
-    ("pacific", (179.0, 35.0), 0.8),
+    // The two sides of the edge of the map.
+    ("pacific-west", (172.0, 35.0), 0.8),
+    ("pacific-east", (-168.0, 35.0), 0.8),
 ];
 
 fn switches(env: &rules_env::RulesEnv) -> bf_sim::game::Switches {
@@ -185,8 +187,8 @@ fn a_closed_pair_loses_its_line() {
                 .unwrap()
                 .width as f32;
             let camera = h.state().shared.map_view.as_ref().unwrap().camera.unwrap();
-            let on = (100..640)
-                .map(|y| egui::pos2(size.x / 2.0, y as f32))
+            let on = (230..640)
+                .map(|y| egui::pos2(size.x * 0.6, y as f32))
                 .find(|p| {
                     !routes(&h)
                         .under(camera.to_texel(rect, *p), &camera, rect, width)

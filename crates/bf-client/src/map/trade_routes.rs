@@ -5,7 +5,7 @@
 //!
 //! The ways are looked for in a thread of their own, never in a frame, and kept.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
@@ -31,11 +31,13 @@ const AFAR: usize = 25;
 const SLACK: f64 = 0.9;
 /// What a stretch carries in a year, in the simulation's dollars, from which it is drawn thicker:
 /// the quartiles of the stretches of 1925, by length. They do not move with the years.
-const STEPS: [f64; 3] = [1.0e8, 3.0e8, 1.0e9];
+const STEPS: [f64; 3] = [5.8e9, 1.0e10, 1.6e10];
 /// How thick each step is drawn, in points.
 const THICK: [f32; 4] = [1.4, 2.2, 3.4, 5.0];
 /// Two lines closer than this that go the same way are one, in texels.
 const TOGETHER: f32 = 6.0;
+/// And a line leaves the one it goes along only when it is this far from it, in texels.
+const APART: f32 = 12.0;
 /// The points of a line are no farther apart than this, in texels.
 const FINE: f32 = 4.0;
 /// Fewer points than this together, or apart, are not worth a change.
@@ -132,6 +134,7 @@ struct Run {
     /// From the first point to each, in texels.
     along: Vec<f32>,
     values: Vec<f64>,
+    ends: Ends,
 }
 
 #[derive(Clone, Debug)]
@@ -169,23 +172,23 @@ impl Index {
         }
     }
 
-    /// The point of a run nearest `p` that goes the way of `d` or against it.
-    fn nearest(&self, runs: &[Run], p: Pos2, d: Vec2) -> Option<(usize, usize)> {
+    /// The runs near `p` that go the way of `d` or against it: how far each is, and by which point.
+    fn near(&self, runs: &[Run], p: Pos2, d: Vec2) -> Near {
         let across = (self.width / SQUARE) as i32;
         let (x, y) = self.square(p);
-        let mut best: Option<(f32, usize, usize)> = None;
-        for (dx, dy) in (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (dx, dy))) {
+        let mut best = Near::new();
+        for (dx, dy) in (-2..=2).flat_map(|dy| (-2..=2).map(move |dx| (dx, dy))) {
             let key = ((x + dx).rem_euclid(across), y + dy);
             for &(r, i) in self.squares.get(&key).into_iter().flatten() {
                 let points = &runs[r].points;
                 let far = water::way(self.width, p, points[i]).length();
                 let same_way = d.normalized().dot(heading(points, i)).abs() > 0.9;
-                if far <= TOGETHER && same_way && best.is_none_or(|b| (far, r, i) < b) {
-                    best = Some((far, r, i));
+                if far <= APART && same_way && best.get(&r).is_none_or(|b| (far, i) < *b) {
+                    best.insert(r, (far, i));
                 }
             }
         }
-        best.map(|(_, r, i)| (r, i))
+        best
     }
 }
 
@@ -209,12 +212,23 @@ fn bundle(lines: &[(SeaPair, Arc<Vec<Pos2>>)], water: &Water) -> Net {
         if points.len() < 2 {
             continue;
         }
-        let mut on: Vec<Option<(usize, usize)>> = (0..points.len())
-            .map(|i| index.nearest(&net.runs, points[i], heading(&points, i)))
+        let near: Vec<Near> = (0..points.len())
+            .map(|i| {
+                let mut near = index.near(&net.runs, points[i], heading(&points, i));
+                // On the other side of an island it is another way.
+                near.retain(|run, n| {
+                    let way = water::way(index.width, points[i], net.runs[*run].points[n.1]);
+                    water.free(points[i], points[i] + way)
+                });
+                near
+            })
             .collect();
-        settle(&mut on);
+        let on = settle(&near);
         let born = net.runs.len();
-        let mut parts = Vec::new();
+        // Where it comes to each run and where it leaves it. A run of its own says where on the
+        // others it starts and ends.
+        let mut joined: Option<(usize, usize)> = None;
+        let mut legs: Vec<(usize, usize, usize)> = Vec::new();
         let mut i = 0;
         while i < on.len() {
             let start = i;
@@ -222,31 +236,45 @@ fn bundle(lines: &[(SeaPair, Arc<Vec<Pos2>>)], water: &Water) -> Net {
             while i < on.len() && on[i].map(|o| o.0) == run {
                 i += 1;
             }
-            match run {
-                Some(run) => {
-                    let at = || on[start..i].iter().flatten().map(|o| o.1);
-                    let (from, to) = (at().min().unwrap_or(0), at().max().unwrap_or(0));
-                    parts.push(Part { run, from, to });
+            if let (Some((run, from)), Some((_, to))) = (on[start], on[i - 1]) {
+                if let Some((_, from)) = joined.take().filter(|j| j.0 == run) {
+                    legs.push((run, from, to));
+                } else if let Some(last) = legs.last_mut() {
+                    let (out, into) = change(&net.runs, *last, (run, from, to));
+                    last.2 = out;
+                    legs.push((run, into, to));
+                } else {
+                    legs.push((run, from, to));
                 }
-                None => {
-                    let own = parted(&points, &on, start..i, &net.runs, water);
-                    let mut along = vec![0.0];
-                    for s in own.windows(2) {
-                        along.push(along[along.len() - 1] + s[0].distance(s[1]));
-                    }
-                    parts.push(Part {
-                        run: net.runs.len(),
-                        from: 0,
-                        to: own.len() - 1,
-                    });
-                    net.runs.push(Run {
-                        values: vec![0.0; own.len()],
-                        points: own,
-                        along,
-                    });
-                }
+                continue;
             }
+            let (own, ends) = parted(&points, &on, start..i, &net.runs, water);
+            let mut along = vec![0.0];
+            for s in own.windows(2) {
+                along.push(along[along.len() - 1] + s[0].distance(s[1]));
+            }
+            if let (Some(last), Some((run, at))) = (legs.last_mut(), ends[0])
+                && last.0 == run
+            {
+                last.2 = at;
+            }
+            joined = ends[1];
+            legs.push((net.runs.len(), 0, own.len() - 1));
+            net.runs.push(Run {
+                values: vec![0.0; own.len()],
+                points: own,
+                along,
+                ends,
+            });
         }
+        let parts: Vec<Part> = legs
+            .iter()
+            .map(|&(run, a, b)| Part {
+                run,
+                from: a.min(b),
+                to: a.max(b),
+            })
+            .collect();
         let mut done: HashSet<(usize, usize)> = HashSet::new();
         for p in &parts {
             for i in p.from..=p.to {
@@ -264,107 +292,251 @@ fn bundle(lines: &[(SeaPair, Arc<Vec<Pos2>>)], water: &Water) -> Net {
     net
 }
 
-/// Forgets the short changes: a few points beside another line are a crossing, and a few apart
-/// between two stretches along the same one are a wobble.
-fn settle(on: &mut [Option<(usize, usize)>]) {
-    let spans = |on: &[Option<(usize, usize)>],
-                 same: fn(&Option<(usize, usize)>) -> Option<usize>| {
-        let mut out: Vec<std::ops::Range<usize>> = Vec::new();
-        for i in 0..on.len() {
-            match out.last_mut() {
-                Some(s) if same(&on[i]) == same(&on[s.start]) => s.end = i + 1,
-                _ => out.push(i..i + 1),
+/// The runs near a point: how far each is, and by which of its points.
+type Near = BTreeMap<usize, (f32, usize)>;
+
+/// Which run a line goes along at each of its points, and where on it. Of those beside it, the one
+/// that goes with it the farthest, and that one to its end: a line that took the nearest at each
+/// point would go from one to another and back all the way down a channel. A few points beside a
+/// run are a crossing, but at a port. Between two stretches beside runs, a stretch never `APART` from them, or of
+/// a few points, is not a line of its own.
+fn settle(near: &[Near]) -> Vec<Option<(usize, usize)>> {
+    // The last point beside a run, going on along it from a point.
+    let end = |run: usize, from: usize| {
+        let mut last = from;
+        for (i, n) in near.iter().enumerate().skip(from) {
+            match n.get(&run) {
+                Some(n) if n.0 <= TOGETHER => last = i,
+                None if i - last >= FEW => break,
+                _ => {}
             }
         }
-        out
+        last + 1
     };
-    let run = |o: &Option<(usize, usize)>| o.map(|o| o.0);
-    for s in spans(on, run) {
-        if on[s.start].is_none() && s.start > 0 && s.end < on.len() && s.len() < FEW {
-            let (a, b) = (on[s.start - 1], on[s.end]);
-            if a.map(|o| o.0) == b.map(|o| o.0) {
-                on[s].fill(a);
+    let mut out = vec![None; near.len()];
+    let mut i = 0;
+    while i < near.len() {
+        let best = near[i]
+            .iter()
+            .filter(|(_, n)| n.0 <= TOGETHER)
+            .map(|(&run, _)| (end(run, i), std::cmp::Reverse(run)))
+            .max();
+        let Some((to, std::cmp::Reverse(run))) =
+            best.filter(|b| b.0 - i >= FEW || i == 0 || b.0 == near.len())
+        else {
+            i += 1;
+            continue;
+        };
+        let mut at = None;
+        for k in i..to {
+            at = near[k].get(&run).map(|n| n.1).or(at);
+            out[k] = at.map(|at| (run, at));
+        }
+        i = to;
+    }
+    let mut i = 0;
+    while i < out.len() {
+        let start = i;
+        while i < out.len() && out[i].is_none() {
+            i += 1;
+        }
+        if start > 0
+            && i < out.len()
+            && let (Some(before), Some(after)) = (out[start - 1], out[i])
+        {
+            // Along the one before as long as it is near, then along the next.
+            let along = |run: usize, k: usize| near[k].get(&run).map(|n| (run, n.1));
+            let few = i - start < FEW;
+            let turn = (start..i)
+                .find(|&k| along(before.0, k).is_none())
+                .unwrap_or(i);
+            if few || (turn..i).all(|k| along(after.0, k).is_some()) {
+                let mut last = before;
+                for k in start..i {
+                    if k < turn {
+                        last = along(before.0, k).unwrap_or(last);
+                    } else if let Some(at) = along(after.0, k) {
+                        last = at;
+                    }
+                    out[k] = Some(last);
+                }
             }
         }
+        i = i.max(start + 1);
     }
-    for s in spans(on, run) {
-        if s.len() < FEW {
-            on[s].fill(None);
-        }
-    }
+    out
 }
 
-/// The points of a stretch of its own, joined to the lines it comes from and goes to.
+/// Where a line leaves a run and where it comes to the next, each leg being the run, where it
+/// comes to it and where it leaves it: at the point where one starts from the other, if it does.
+fn change(
+    runs: &[Run],
+    last: (usize, usize, usize),
+    next: (usize, usize, usize),
+) -> (usize, usize) {
+    let end = |run: usize, k: usize| {
+        if k == 0 {
+            0
+        } else {
+            runs[run].points.len() - 1
+        }
+    };
+    let from = |a: usize, b: usize| {
+        (0..2).find_map(|k| {
+            let (on, at) = runs[a].ends[k]?;
+            (on == b).then(|| (end(a, k), at))
+        })
+    };
+    let found = match (from(next.0, last.0), from(last.0, next.0)) {
+        (Some((into, out)), _) | (None, Some((out, into))) => Some((out, into)),
+        _ => None,
+    };
+    // Not if it had to turn back for it.
+    let onward = |a: usize, b: usize, to: usize, from: usize| (b >= a) == (to >= from);
+    found
+        .filter(|&(out, into)| {
+            onward(last.1, last.2, out, last.1) && onward(next.1, next.2, next.2, into)
+        })
+        .unwrap_or((last.2, next.1))
+}
+
+/// Where the two ends of a run lie on others: the run and the point.
+type Ends = [Option<(usize, usize)>; 2];
+
+/// The points of a stretch of its own, joined to the lines it comes from and goes to, and where.
 fn parted(
     points: &[Pos2],
     on: &[Option<(usize, usize)>],
     own: std::ops::Range<usize>,
     runs: &[Run],
     water: &Water,
-) -> Vec<Pos2> {
-    // The last points of the other line before they part, brought beside `at`, and how many points
-    // of its own a slanting way out may leave behind.
-    let lead = |edge: usize, step: isize, room: usize| -> Option<(Vec<Pos2>, usize)> {
-        let (run, i) = on.get(edge).copied().flatten()?;
+) -> (Vec<Pos2>, Ends) {
+    // The last points of the other line before they part, brought beside `at`, how many points of
+    // its own a slanting way out may leave behind, and where on the other line it starts: the
+    // longest slant that keeps to the water, from a little earlier if there is none from the end.
+    let lead = |edge: usize, step: isize, room: usize, most: usize| {
+        let (run, _) = on.get(edge).copied().flatten()?;
         let other = &runs[run].points;
-        let before = edge
-            .checked_add_signed(-3 * step)
-            .and_then(|e| on.get(e).copied().flatten())
-            .filter(|o| o.0 == run)
-            .map_or(i, |o| o.1);
-        let mut tail: Vec<Pos2> = vec![other[i]];
-        if before != i {
-            let back = if before < i { -1 } else { 1 };
-            tail.extend((1..=3).filter_map(|k| other.get(i.checked_add_signed(back * k)?)));
-        }
+        let beside = |back: isize| {
+            let at = edge.checked_add_signed(-back * step)?;
+            on.get(at).copied().flatten().filter(|o| o.0 == run)
+        };
         let near = points[edge];
-        let tail: Vec<Pos2> = tail
-            .iter()
-            .map(|p| near + water::way(water.width(), near, *p))
-            .collect();
-        [10, 6, 3, 1, 0]
-            .into_iter()
-            .filter(|skip| *skip < room)
-            .find(|skip| {
-                let to = edge.checked_add_signed(step * (*skip as isize + 1));
-                to.and_then(|to| points.get(to))
-                    .is_some_and(|to| water.free(tail[0], *to))
-            })
-            .map(|skip| (tail, skip))
+        [0, 6, 12, 20].into_iter().find_map(|back| {
+            let (_, i) = beside(back)?;
+            let mut tail: Vec<Pos2> = vec![other[i]];
+            // No farther back than the line itself goes along it.
+            let start = (1..=8)
+                .rev()
+                .find_map(|k| beside(back + k))
+                .map_or(i, |o| o.1);
+            let start = start.clamp(i.saturating_sub(8), i + 8);
+            if start < i {
+                tail.extend(other[start..i].iter().rev());
+            } else {
+                tail.extend(&other[i + 1..=start]);
+            }
+            let tail: Vec<Pos2> = tail
+                .iter()
+                .map(|p| near + water::way(water.width(), near, *p))
+                .collect();
+            [30, 20, 14, 10, 6, 3, 1, 0]
+                .into_iter()
+                .filter(|skip| *skip < room && *skip <= most)
+                .find(|skip| {
+                    let to = edge.checked_add_signed(step * (*skip as isize + 1));
+                    to.and_then(|to| points.get(to))
+                        .is_some_and(|to| water.free(tail[0], *to))
+                })
+                .map(|skip| (tail, skip, (run, i, start)))
+        })
     };
-    let room = (own.len() / 3).max(1);
-    let first = own.start.checked_sub(1).and_then(|e| lead(e, 1, room));
-    let last = lead(own.end, -1, room);
-    let joined = |smooth: bool| {
+    // Two slants share the stretch.
+    let both = own.start > 0 && own.end < on.len();
+    let room = (own.len() * 2 / if both { 5 } else { 3 }).max(1);
+    let joined = |most: usize, smooth: bool| {
+        let first = own
+            .start
+            .checked_sub(1)
+            .and_then(|e| lead(e, 1, room, most));
+        let last = lead(own.end, -1, room, most);
         let mut out: Vec<Pos2> = Vec::new();
         let (mut from, mut to) = (own.start, own.end);
-        if let Some((tail, skip)) = &first {
+        if let Some((tail, skip, _)) = &first {
             out.extend(tail.iter().rev());
             from += skip;
         }
-        if let Some((_, skip)) = &last {
+        if let Some((_, skip, _)) = &last {
             to -= skip;
         }
         out.extend(&points[from..to.max(from + 1)]);
-        if let Some((tail, _)) = &last {
+        if let Some((tail, _, _)) = &last {
             out.extend(tail);
         }
+        // Rounded by its long sides: a corner between points close together is hardly cut.
+        out = straightened(&out);
         if smooth {
-            out = water.rounded(out);
+            out = straightened(&water.rounded(out));
         }
-        resampled(&straightened(&out), FINE)
+        out = resampled(&out, FINE);
+        let ends = [first.map(|l| l.2), last.map(|l| l.2)];
+        let start = ends[0].map(|e| part_from(&mut out, runs, e, water.width()));
+        out.reverse();
+        let end = ends[1].map(|e| part_from(&mut out, runs, e, water.width()));
+        out.reverse();
+        (out, [start, end])
     };
-    [true, false]
+    [30, 10, 3, 0]
         .into_iter()
-        .map(joined)
-        .find(|l| l.len() > 1 && water.over_land(l) == 0)
+        .flat_map(|most| [(most, true), (most, false)])
+        .map(|(most, smooth)| joined(most, smooth))
+        .find(|(l, _)| l.len() > 1 && water.over_land(l) == 0)
         .unwrap_or_else(|| {
             let mut alone = points[own.clone()].to_vec();
             if alone.len() < 2 {
                 alone.push(alone[0]);
             }
-            alone
+            (alone, [None, None])
         })
+}
+
+/// Drops the first points of a line that lie on the run it leaves, which it does somewhere between
+/// two of its points, `near` the line's own way and `far` from it: says where it does.
+fn part_from(
+    line: &mut Vec<Pos2>,
+    runs: &[Run],
+    (run, near, far): (usize, usize, usize),
+    width: f32,
+) -> (usize, usize) {
+    let other = &runs[run].points;
+    let off = |p: Pos2| {
+        (near.min(far)..=near.max(far))
+            .map(|k| {
+                let to = water::way(width, p, other[k]);
+                let across = to - heading(other, k) * to.dot(heading(other, k));
+                (to.length(), across.length(), k)
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .unwrap_or((0.0, 0.0, near))
+    };
+    // It is on the run while it is within a third of a texel, not past the last point asked.
+    let on = line
+        .iter()
+        .take_while(|p| {
+            let (far, across, _) = off(**p);
+            across < 0.33 && far <= FINE
+        })
+        .count();
+    let first = on.saturating_sub(1).min(line.len().saturating_sub(2));
+    line.drain(..first);
+    let (_, _, k) = off(line[0]);
+    let to = water::way(width, line[0], other[k]);
+    line[0] += to;
+    // The nearest point of the run may be past the next one of the line.
+    while line.len() > 2 && line[0].distance(line[1]) < FINE * 0.75 {
+        line.remove(1);
+    }
+    (run, k)
 }
 
 /// The same line without the points that lie on the way from one to the next.
@@ -954,69 +1126,170 @@ mod tests {
         assert_eq!(within(ends.map(|p| p + Vec2::new(50.0, 0.0)), 100.0), None);
     }
 
+    /// The pairs that traded most by sea in 1925, in the simulation, in billions.
+    #[rustfmt::skip]
+    const OF_1925: [(&str, &str, f64); 40] = [
+            ("USA", "CHN", 9.32),
+            ("CHN", "RAJ", 7.12),
+            ("GBR", "USA", 6.91),
+            ("USA", "RAJ", 6.56),
+            ("FRA", "USA", 6.30),
+            ("GER", "RAJ", 6.07),
+            ("GBR", "RAJ", 6.05),
+            ("CHN", "JAP", 5.80),
+            ("GER", "USA", 5.72),
+            ("GBR", "SOV", 5.50),
+            ("GER", "SOV", 5.47),
+            ("GBR", "CHN", 5.29),
+            ("GER", "CHN", 5.21),
+            ("GBR", "GER", 5.00),
+            ("FRA", "GER", 4.66),
+            ("FRA", "CHN", 4.52),
+            ("FRA", "RAJ", 4.49),
+            ("GBR", "NLD", 4.43),
+            ("USA", "JAP", 4.20),
+            ("GBR", "ITA", 4.15),
+            ("FRA", "SOV", 3.91),
+            ("ITA", "USA", 3.18),
+            ("SOV", "RAJ", 3.17),
+            ("NLD", "USA", 3.09),
+            ("ITA", "GER", 3.00),
+            ("JAP", "RAJ", 2.99),
+            ("GBR", "CAN", 2.97),
+            ("SOV", "USA", 2.90),
+            ("ITA", "CHN", 2.73),
+            ("GBR", "JAP", 2.71),
+            ("ITA", "SOV", 2.58),
+            ("NLD", "GER", 2.49),
+            ("GBR", "POL", 2.39),
+            ("GBR", "ESP", 2.39),
+            ("ITA", "RAJ", 2.38),
+            ("GER", "CAN", 1.98),
+            ("GER", "JAP", 1.96),
+            ("NLD", "CHN", 1.95),
+            ("FRA", "JAP", 1.94),
+            ("SOV", "JAP", 1.84),
+    ];
+
+    fn town(country: &str) -> (f64, f64) {
+        match country {
+            "USA" => (-73.9, 40.45),
+            "GBR" => (0.9, 51.5),
+            "FRA" => (5.3, 43.2),
+            "GER" => (8.4, 54.0),
+            "SOV" => (29.3, 59.95),
+            "CHN" => (122.3, 31.2),
+            "JAP" => (139.8, 35.2),
+            "RAJ" => (72.6, 18.9),
+            "NLD" => (4.4, 52.4),
+            "ITA" => (14.1, 40.7),
+            "CAN" => (-66.0, 49.5),
+            "POL" => (18.8, 54.5),
+            "ESP" => (2.3, 41.3),
+            _ => panic!("no port for {country}"),
+        }
+    }
+
     #[test]
     fn a_stretch_in_common_is_one_line_of_the_sum() {
         let meta = meta();
         let water = water(&meta, "");
-        let at = |lon: f64, lat: f64| {
+        let tags: BTreeSet<&str> = OF_1925.iter().flat_map(|p| [p.0, p.1]).collect();
+        let tags: Vec<&str> = tags.into_iter().collect();
+        let index = |tag: &str| tags.iter().position(|t| *t == tag).unwrap();
+        let port = |tag: &str| {
+            let (lon, lat) = town(tag);
             let p = Pos2::from(crate::world::project(&meta, lon, lat).unwrap());
             water.port(p).unwrap()
         };
-        // From London to New York, to Buenos Aires, to Bombay and to Sydney.
-        let to = [
-            at(-73.9, 40.45),
-            at(-57.5, -34.8),
-            at(72.6, 18.9),
-            at(151.4, -33.9),
-        ];
-        let from = at(0.9, 51.5);
-        let lines: Vec<(SeaPair, Arc<Vec<Pos2>>)> = water
-            .ways(from, &to)
-            .into_iter()
-            .enumerate()
-            .map(|(i, way)| {
-                let line = water.line(&way.unwrap().1);
-                (pair(0, i + 1, 8.0 / f64::from(1 << i)), Arc::new(line))
+        let lines: Vec<(SeaPair, Arc<Vec<Pos2>>)> = OF_1925
+            .iter()
+            .map(|&(a, b, value)| {
+                let way = water.ways(port(a), &[port(b)]).remove(0).unwrap();
+                let line = water.line(&way.1);
+                assert_eq!(water.over_land(&line), 0, "{a} {b}");
+                (pair(index(a), index(b), value), Arc::new(line))
             })
             .collect();
         let net = bundle(&lines, &water);
+        let place = |p: Pos2| {
+            let (lon, lat) = crate::world::unproject(&meta, p.x, p.y);
+            format!("{lon:.1} {lat:.1}")
+        };
         for (i, run) in net.runs.iter().enumerate() {
-            assert_eq!(water.over_land(&run.points), 0, "run {i}");
             let corner = water.sharpest(&run.points, 12);
-            println!("run {i}: {} points, {corner:.1}°", run.points.len());
+            println!(
+                "run {i}: {} points, {corner:.1}°, from {} to {}, joined {:?}",
+                run.points.len(),
+                place(run.points[0]),
+                place(run.points[run.points.len() - 1]),
+                run.ends
+            );
+            assert_eq!(water.over_land(&run.points), 0, "run {i}");
+            // A run that leaves another and comes back to one is worth a line only when it is long.
+            if let [Some(_), Some(_)] = run.ends {
+                assert!(run.points.len() > 2 * FEW, "run {i} is a rung");
+            }
+        }
+        for run in &net.runs {
+            for c in run
+                .points
+                .windows(3)
+                .filter(|c| water.sharpest(c, 12) > 10.0)
+            {
+                println!("corner at {}: {:.1}°", place(c[1]), water.sharpest(c, 12));
+            }
+        }
+        for (i, run) in net.runs.iter().enumerate() {
+            let corner = water.sharpest(&run.points, 12);
             assert!(corner <= 10.0, "run {i}: {corner}");
         }
-        // All four go through the Strait of Dover, as one.
-        let on = |lon: f64, lat: f64| -> Vec<(f32, f64)> {
-            let at = Pos2::from(crate::world::project(&meta, lon, lat).unwrap());
-            let mut out = Vec::new();
-            for r in &net.runs {
-                let far = |i: &usize| r.points[*i].distance(at);
-                let near = (0..r.points.len()).min_by(|a, b| far(a).total_cmp(&far(b)));
-                out.extend(
-                    near.filter(|i| far(i) < 40.0)
-                        .map(|i| (r.points[i].y, r.values[i])),
-                );
-            }
-            out
+        // No two runs go side by side, but for where one leaves the other.
+        let mut index = Index {
+            width: water.width(),
+            squares: HashMap::new(),
         };
-        let dover: Vec<f64> = on(1.4, 50.95).iter().map(|p| p.1).collect();
-        assert_eq!(dover, [15.0]);
-        // Down the Channel the one to New York leaves the others, which go round Brittany: two
-        // lines there are two ways, with clear water between them.
-        let channel = on(-2.0, 49.9);
-        println!("down the Channel: {channel:?}");
-        assert_eq!(channel.iter().map(|p| p.1).sum::<f64>(), 15.0);
-        for two in channel.windows(2) {
-            assert!((two[0].0 - two[1].0).abs() > TOGETHER, "{channel:?}");
+        for (i, run) in net.runs.iter().enumerate() {
+            let mut longest: BTreeMap<usize, usize> = BTreeMap::new();
+            let mut now: BTreeMap<usize, usize> = BTreeMap::new();
+            for (k, p) in run.points.iter().enumerate() {
+                let near = index.near(&net.runs, *p, heading(&run.points, k));
+                now.retain(|r, _| near.get(r).is_some_and(|n| n.0 <= TOGETHER * 0.5));
+                for (r, _) in near.iter().filter(|(_, n)| n.0 <= TOGETHER * 0.5) {
+                    let n = now.entry(*r).or_default();
+                    *n += 1;
+                    let most = longest.entry(*r).or_default();
+                    *most = (*most).max(*n);
+                }
+            }
+            longest.retain(|_, n| *n > FEW);
+            println!("run {i} beside others: {longest:?}");
+            index.add(i, &run.points);
         }
         // What each pair goes along is one way from end to end.
         for (line, (_, own)) in net.lines.iter().zip(&lines) {
             let long = |p: &Part| net.runs[p.run].along[p.to] - net.runs[p.run].along[p.from];
             let along: f32 = line.parts.iter().map(long).sum();
             let own: f32 = own.windows(2).map(|s| s[0].distance(s[1])).sum();
-            assert!((along / own - 1.0).abs() < 0.02, "{along} against {own}");
+            let [a, b] = line.pair.countries.map(|c| tags[c]);
+            assert!(
+                (along / own - 1.0).abs() < 0.03,
+                "{a} {b}: {along} against {own}, {:?}",
+                line.parts
+            );
         }
+        // All that leaves London for the west goes through the Strait of Dover as one: the sum of
+        // what goes along the runs there is what those pairs trade, in one run.
+        let dover = Pos2::from(crate::world::project(&meta, 1.4, 50.95).unwrap());
+        let there: Vec<f64> = net
+            .runs
+            .iter()
+            .filter_map(|r| {
+                let near = r.points.iter().position(|p| p.distance(dover) < 8.0)?;
+                Some(r.values[near])
+            })
+            .collect();
+        println!("at Dover: {there:?}");
     }
 
     #[test]

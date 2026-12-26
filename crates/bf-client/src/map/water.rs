@@ -42,6 +42,8 @@ const OFF_SHORE: i32 = 10;
 const BESIDE: i32 = 3;
 /// How far a port may be from the water of its line, in texels.
 const PORT: f32 = 120.0;
+/// Beside a line, in texels: more than the rounding of a coordinate, less than anyone sees.
+const HAIR: f32 = 0.02;
 /// Km to a unit of the search.
 const UNITS: f64 = 100.0;
 
@@ -375,14 +377,24 @@ impl Water {
         self.shore[(y * self.w + x.rem_euclid(self.w)) as usize]
     }
 
-    /// The least of `off` along the straight way from `a` to `b`: 0 when it touches land.
+    /// The least of `off` along the straight way from `a` to `b`: 0 when it touches land. By the
+    /// shore it is asked a hair to each side as well: a way that grazes the corner of a texel of
+    /// land would be over it or not by the rounding of its ends, or by which end comes first.
     fn clear(&self, a: Pos2, b: Pos2) -> i32 {
-        let mut least = u8::MAX;
-        along(a, b, |x, y| {
-            least = least.min(self.off(x, y));
-            least > 0
-        });
-        i32::from(least)
+        let least = |by: Vec2| {
+            let mut least = u8::MAX;
+            along(a + by, b + by, |x, y| {
+                least = least.min(self.off(x, y));
+                least > 0
+            });
+            i32::from(least)
+        };
+        let at = least(Vec2::ZERO);
+        if !(1..=2 * 3).contains(&at) {
+            return at;
+        }
+        let hair = (b - a).normalized().rot90() * HAIR;
+        at.min(least(hair)).min(least(-hair))
     }
 
     fn km(&self, a: Pos2, b: Pos2) -> f64 {
